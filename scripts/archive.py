@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from zlib_ng import zlib_ng
+
 from scripts.common import MAX_SIZE, PipelineError
 
 FORMATS = {".zip", ".7z", ".rar"}
@@ -147,11 +149,17 @@ def _read_other(asset, entries):
         from libarchive.exception import ArchiveError
     except (ImportError, OSError, TypeError) as error:
         raise PipelineError("7z/RAR input requires the libarchive shared library") from error
-    format_name = "7zip" if asset.suffix.lower() == ".7z" else "all"
+    is_rar = asset.suffix.lower() == ".rar"
+    if is_rar:
+        with asset.open("rb") as stream:
+            header = stream.read(8)
+        if not header.startswith((b"Rar!\x1a\x07\x00", b"Rar!\x1a\x07\x01\x00")):
+            raise PipelineError("asset declared as RAR does not have a RAR header")
+    format_name = "all" if is_rar else "7zip"
     try:
         with file_reader(str(asset), format_name=format_name, filter_name="none") as archive:
             for entry in archive:
-                if asset.suffix.lower() == ".rar" and not archive.format_name.startswith(b"RAR"):
+                if is_rar and not archive.format_name.startswith(b"RAR"):
                     raise PipelineError("asset declared as RAR is not RAR")
                 if entry.islnk or not (entry.isdir or entry.isreg):
                     raise PipelineError(f"archive link or non-regular entry: {entry.pathname!r}")
@@ -321,7 +329,12 @@ def write_package(output, app_id, files):
             info = UTF8ZipInfo(f"apps/lua/{app_id}/{name}", date_time=(2026, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = (stat.S_IFREG | 0o644) << 16
-            archive.writestr(info, files[name], compress_type=ZIP_DEFLATED, compresslevel=6)
+            info.compress_type = ZIP_DEFLATED
+            with archive.open(info, "w") as stream:
+                # Retain zipfile's headers and CRC, and pin the raw DEFLATE implementation
+                # on this entry instead of inheriting the Python build's system zlib.
+                stream._compressor = zlib_ng.compressobj(6, zlib_ng.DEFLATED, -zlib_ng.MAX_WBITS)
+                stream.write(files[name])
         total = sum(info.file_size for info in archive.infolist())
         compressed = sum(info.compress_size for info in archive.infolist())
         if total > RATIO_THRESHOLD and total > compressed * 100:

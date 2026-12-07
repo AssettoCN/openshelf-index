@@ -45,21 +45,32 @@ class GitHub:
         self.token = token
         self.opener = build_opener(GitHubRedirects)
 
-    def request(self, path, binary=False):
+    def _request(self, path, binary, authenticate):
         request = Request(API + path, headers={
             "Accept": "application/octet-stream" if binary else "application/vnd.github+json",
             "User-Agent": "OpenShelf-index",
             "X-GitHub-Api-Version": "2022-11-28",
         })
-        if self.token:
+        if authenticate and self.token:
             request.add_unredirected_header("Authorization", f"Bearer {self.token}")
+        with self.opener.open(request, timeout=60) as response:
+            limit = MAX_SIZE if binary else MAX_API_RESPONSE
+            data = response.read(limit + 1)
+            if len(data) > limit:
+                raise PipelineError(f"GitHub response exceeds {limit} bytes: {path}")
+            return data if binary else json.loads(data)
+
+    def request(self, path, binary=False):
         try:
-            with self.opener.open(request, timeout=60) as response:
-                limit = MAX_SIZE if binary else MAX_API_RESPONSE
-                data = response.read(limit + 1)
-                if len(data) > limit:
-                    raise PipelineError(f"GitHub response exceeds {limit} bytes: {path}")
-                return data if binary else json.loads(data)
+            try:
+                return self._request(path, binary, authenticate=True)
+            except HTTPError as error:
+                if (not self.token or error.code not in (403, 404)
+                        or error.headers.get("X-RateLimit-Remaining") == "0"
+                        or error.headers.get("Retry-After")):
+                    raise
+                # A repository-scoped token can be rejected on public resources elsewhere.
+                return self._request(path, binary, authenticate=False)
         except HTTPError as error:
             raise PipelineError(f"GitHub API {error.code}: {path}") from error
 

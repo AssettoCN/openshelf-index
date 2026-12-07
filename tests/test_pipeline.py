@@ -5,11 +5,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from email.message import Message
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from scripts.archive import normalize, safe_parts
 from scripts.common import PipelineError, validate_documents
+from scripts.fetch import GitHub
 from scripts.security_scan import scan_file
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +47,7 @@ class PipelineTests(unittest.TestCase):
             zippath = dist / "fixture_hud-1.2.3.zip"
             package = zippath.read_bytes()
             digest = hashlib.sha256(package).hexdigest()
+            self.assertEqual(digest, "4090bf48601e2ace931a7f00d3f327db3ab2435e12b08d44f68d8132e97eb1cc")
             self.assertEqual(plugin["download"]["sha256"], digest)
             self.assertEqual(plugin["download"]["size"], len(package))
             self.assertEqual(zippath.with_suffix(".zip.sha256").read_text(),
@@ -125,3 +130,16 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(files["Sample.lua"], b"return true")
             self.assertEqual(files["manifest.ini"], manifest)
             self.assertEqual(files["LICENSE"], b"Example license")
+
+    def test_github_reads_public_resource_when_scoped_token_is_rejected(self):
+        path = "/repos/example/public/releases/latest"
+        github = GitHub("test-token")
+        unavailable = HTTPError("https://api.github.com" + path, 403, "Forbidden", Message(), None)
+        with patch.object(github, "_request", side_effect=[unavailable, {"tag_name": "v1.0"}]) as request:
+            self.assertEqual(github.request(path), {"tag_name": "v1.0"})
+        self.assertEqual([call.kwargs["authenticate"] for call in request.call_args_list], [True, False])
+        unavailable.headers["X-RateLimit-Remaining"] = "0"
+        with patch.object(github, "_request", side_effect=unavailable) as request:
+            with self.assertRaisesRegex(PipelineError, "GitHub API 403"):
+                github.request(path)
+        request.assert_called_once()

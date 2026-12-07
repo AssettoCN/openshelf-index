@@ -25,7 +25,7 @@ python scripts/pipeline.py --work .build/fixture build-index
 python scripts/pipeline.py --work .build/fixture validate
 ```
 
-再次运行 `fetch` 时使用新的 `--work` 目录。`dist/` 内有两份经 Schema 校验的 JSON、ZIP 和 `.zip.sha256`。同一工作目录下的 `scan-report.json` 与 `scan-summary.md` 包含规则、文件、行号、上下文和豁免记录。去掉 `--fixture` 可验证真实上游候选，GitHub API 可以使用环境变量 `GH_TOKEN`。
+再次运行 `fetch` 时使用新的 `--work` 目录。`dist/` 内有两份经 Schema 校验的 JSON、ZIP 和 `.zip.sha256`。ZIP 使用固定的 DEFLATE 实现、压缩级别和条目时间戳。同一工作目录下的 `scan-report.json` 与 `scan-summary.md` 包含规则、文件、行号、上下文和豁免记录。去掉 `--fixture` 可验证真实上游候选，GitHub API 可以使用环境变量 `GH_TOKEN`。
 
 ## GitHub Actions
 
@@ -39,8 +39,8 @@ gh workflow run index.yml --ref main -f source=upstream -f commit_index=true
 
 | 触发方式 | 结果 |
 | --- | --- |
-| PR、手动 `fixture` | 验证离线用例，生成带测试 URL 的候选产物。 |
-| 每天 02:17 UTC、手动 `upstream` | 获取并扫描真实上游资产，生成供审核的候选产物。 |
+| Fork PR、手动 `fixture` | 验证离线用例，生成带测试 URL 的候选产物。 |
+| 同仓 PR、每天 02:17 UTC、手动 `upstream` | 先运行离线用例，再获取并扫描真实上游资产，生成供审核的候选产物。 |
 | 从 `main` 手动运行 `upstream` 并启用 `commit_index` | 额外把两份 JSON 提交到当次运行独立的 `automation-index-candidate-<run>-<attempt>` 分支。 |
 
 在运行详情页的 **Artifacts** 下载 `openshelf-candidate-fixture` 或 `openshelf-candidate-upstream`，在 **Summary** 或 `openshelf-audit` 查看扫描报告。同仓 PR 会收到报告摘要。工作流只上传 Actions artifacts 和手动候选分支上的 JSON。真实索引中的 ZIP 下载地址使用契约约定的 Release URL，待审核后实际发布对应资产才可下载。
