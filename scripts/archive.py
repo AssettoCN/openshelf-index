@@ -123,13 +123,22 @@ class ArchiveEntries:
             self.files[parts] = bytes(data)
 
 
-def _read_zip(asset, entries):
+def _read_zip(asset, entries, source_app=None):
     with ZipFile(asset) as archive:
         members = archive.infolist()
         if len(members) > MAX_ENTRIES:
             raise PipelineError("archive exceeds 2000 entries")
-        entries.compressed_size = sum(info.compress_size for info in members)
-        for info in members:
+        named_members = [(info, info.orig_filename) for info in members]
+        if source_app is not None:
+            paths = [(info, safe_parts(name)) for info, name in named_members]
+            if len({parts[0] for _, parts in paths}) != 1:
+                raise PipelineError("GitHub source ZIP must have a single repository wrapper")
+            named_members = [
+                (info, "/".join(parts[2:]))
+                for info, parts in paths if len(parts) > 2 and parts[1] == source_app
+            ]
+        entries.compressed_size = sum(info.compress_size for info, _ in named_members)
+        for info, name in named_members:
             directory = info.orig_filename.endswith(("/", "\\"))
             kind = stat.S_IFMT(info.external_attr >> 16)
             if (kind not in (0, stat.S_IFDIR if directory else stat.S_IFREG)
@@ -137,7 +146,7 @@ def _read_zip(asset, entries):
                 raise PipelineError(f"archive link or non-regular entry: {info.orig_filename}")
             if info.flag_bits & 1:
                 raise PipelineError(f"encrypted archive entry: {info.orig_filename}")
-            parts = entries.register(info.orig_filename, directory, info.file_size)
+            parts = entries.register(name, directory, info.file_size)
             if not directory:
                 with archive.open(info) as stream:
                     entries.add_file(parts, iter(lambda: stream.read(65536), b""), info.file_size)
@@ -170,14 +179,14 @@ def _read_other(asset, entries):
         raise PipelineError(f"cannot read {asset.name}: {error}") from error
 
 
-def read_archive(asset):
+def read_archive(asset, source_app=None):
     size = asset.stat().st_size
     if not 0 < size <= MAX_SIZE:
         raise PipelineError("archive download must be within 100 MiB")
     entries = ArchiveEntries(size)
     if asset.suffix.lower() == ".zip":
-        _read_zip(asset, entries)
-    elif asset.suffix.lower() in FORMATS:
+        _read_zip(asset, entries, source_app)
+    elif source_app is None and asset.suffix.lower() in FORMATS:
         _read_other(asset, entries)
     else:
         raise PipelineError(f"unsupported archive type: {asset.suffix}")
@@ -268,9 +277,12 @@ def _license_text(data):
     return "\n".join(line.rstrip() for line in text.strip().splitlines())
 
 
-def normalize(asset, config, version, license_data, notices=None):
-    entries = read_archive(asset)
-    root = _app_root(entries, config)
+def normalize(asset, config, version, license_data, notices=None, *, source_app=None):
+    entries = read_archive(asset, source_app)
+    root = _app_root(entries, config) if source_app is None else ()
+    if source_app is not None and not any(path[0].lower() == "manifest.ini" for path in entries.files
+                                          if len(path) == 1):
+        raise PipelineError(f"{source_app}: source folder needs manifest.ini at its root")
     _check_scope(entries, root)
     files = {"/".join(path[len(root):]): data for path, data in entries.files.items()
              if path[:len(root)] == root}

@@ -21,6 +21,7 @@ from scripts.security_scan import SCAN_VERSION, audit_plugin, load_allowlist
 
 ALLOWLIST = ROOT / "security/allowlist.json"
 MIN_CLIENT = "0.1.0"
+RAW_BASE = f"https://raw.githubusercontent.com/{REPOSITORY}"
 
 
 def _file_hash(path):
@@ -199,16 +200,24 @@ def package(work):
 
 def _mirrors(base, now, revision):
     config = read_json(ROOT / "config/mirrors.json")
+    sources = []
+    if base == f"{RAW_BASE}/main":
+        sources.extend([
+            ("jsdelivr_index", "jsDelivr CDN (Index)", f"https://cdn.jsdelivr.net/gh/{REPOSITORY}@main", 10),
+            ("fastly_jsdelivr_index", "Fastly jsDelivr CDN (Index)",
+             f"https://fastly.jsdelivr.net/gh/{REPOSITORY}@main", 20),
+        ])
+    sources.append(("github_raw_direct_index", "GitHub Raw Direct (Index)", base, 900))
     return {
         "$meta": {
             "schemaVersion": SCHEMA_VERSION, "version": f"{now:%Y.%m.%d}.{revision}",
             "generatedAt": timestamp(now), "ttlSeconds": config["ttlSeconds"],
-            "selfUrls": [base + "/mirrors.json"],
+            "selfUrls": [url + "/mirrors.json" for _, _, url, _ in sources],
         },
         "index_sources": [{
-            "id": "github_raw", "name": "GitHub Raw", "url": base + "/index.json",
-            "priority": 900, "enabled": True, "region": "global",
-        }],
+            "id": source_id, "name": name, "url": url + "/index.json",
+            "priority": priority, "enabled": True, "region": "global",
+        } for source_id, name, url, priority in sources],
         "mirrors": config["mirrors"],
         "fallback_policy": config["fallback_policy"],
     }
@@ -240,7 +249,7 @@ def build_index(work, ref):
     fixture = snapshot["fixture"]
     repo_url = f"https://github.com/{REPOSITORY}"
     index_base = ("https://index.example.invalid" if fixture else
-                  f"https://raw.githubusercontent.com/{REPOSITORY}/{quote(ref, safe='')}")
+                  f"{RAW_BASE}/{quote(ref, safe='')}")
     download_base = "https://packages.example.invalid" if fixture else repo_url
     now = utc_now()
     revision = int(now.timestamp() * 1000)
@@ -251,11 +260,12 @@ def build_index(work, ref):
             "minClientVersion": MIN_CLIENT, "minCspVersion": CSP_VERSION, "minCspBuild": CSP_BUILD,
             "name": "OpenShelf Fixture Index" if fixture else "OpenShelf Official Index",
             "repository": repo_url,
-            "mirrorsUrl": mirrors["$meta"]["selfUrls"][0], "mirrorsVersion": mirrors["$meta"]["version"],
-            "selfUpdate": _self_update_placeholder(),
+            "mirrorsUrl": index_base + "/mirrors.json", "mirrorsVersion": mirrors["$meta"]["version"],
         },
         "plugins": [],
     }
+    if fixture:
+        index["$meta"]["selfUpdate"] = _self_update_placeholder()
     for plugin in snapshot["plugins"]:
         config, release, version = (plugin[key] for key in ("config", "release", "version"))
         pid = config["plugin_id"]
@@ -268,18 +278,23 @@ def build_index(work, ref):
             raise PipelineError(f"{pid}: ZIP or checksum changed after packaging")
         owner, repo = config["repo"].split("/")
         upstream_url = f"https://github.com/{owner}/{repo}"
+        upstream = {"provider": "github", "owner": owner, "repo": repo,
+                    "release_tag": release["tag"], "commit_sha": release["commit_sha"]}
+        if "source_url" in release:
+            upstream["release_url"] = release["source_url"]
+            package_url = f"{RAW_BASE}/main/packages/{download['sha256']}/{path.name}"
+        else:
+            upstream["release_url"] = f"{upstream_url}/releases/tag/{quote(release['tag'], safe='')}"
+            upstream["asset_name"] = release["asset_name"]
+            package_url = f"{download_base}/releases/download/{pid}-v{version}/{path.name}"
         entry = {key: config[key] for key in (
             "plugin_id", "app_id", "name", "name_zh", "description_zh", "author", "license",
             "category", "description", "tags", "preview",
         ) if key in config}
         entry.update({
             "type": "lua_app", "repo_url": upstream_url, "version": version,
-            "upstream": {
-                "provider": "github", "owner": owner, "repo": repo, "release_tag": release["tag"],
-                "release_url": f"{upstream_url}/releases/tag/{quote(release['tag'], safe='')}",
-                "asset_name": release["asset_name"], "commit_sha": release["commit_sha"],
-            },
-            "download": dict(download, url=f"{download_base}/releases/download/{pid}-v{version}/{path.name}"),
+            "upstream": upstream,
+            "download": dict(download, url=package_url),
             "min_csp_version": CSP_VERSION, "min_csp_build": CSP_BUILD,
             "install_path": f"apps/lua/{config['app_id']}", "updated_at": release["published_at"],
             "security": {
@@ -302,7 +317,9 @@ def main():
     parser.add_argument("--work", type=Path, default=ROOT / ".build/local")
     commands = parser.add_subparsers(dest="stage", required=True)
     fetch_cmd = commands.add_parser("fetch")
-    fetch_cmd.add_argument("--fixture", action="store_true", help="use only the checked-in offline fixture")
+    fetch_mode = fetch_cmd.add_mutually_exclusive_group()
+    fetch_mode.add_argument("--fixture", action="store_true", help="use only the checked-in offline fixture")
+    fetch_mode.add_argument("--source-only", action="store_true", help="fetch only commit-pinned source apps")
     commands.add_parser("security-scan")
     commands.add_parser("package")
     build = commands.add_parser("build-index")
@@ -313,7 +330,7 @@ def main():
     work = args.work.resolve()
     try:
         if args.stage == "fetch":
-            fetch(work, args.fixture)
+            fetch(work, args.fixture, source_only=args.source_only)
         elif args.stage == "security-scan":
             return scan(work)
         elif args.stage == "package":

@@ -1,0 +1,72 @@
+{
+  "$meta": {
+    "schemaVersion": "1.0.0",
+    "version": "2026.12.07.1796652001352",
+    "generatedAt": "2026-12-07T14:00:01Z",
+    "ttlSeconds": 21600,
+    "selfUrls": [
+      "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
+      "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
+      "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json"
+    ]
+  },
+  "index_sources": [
+    {
+      "id": "jsdelivr_index",
+      "name": "jsDelivr CDN (Index)",
+      "url": "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
+      "priority": 10,
+      "enabled": true,
+      "region": "global"
+    },
+    {
+      "id": "fastly_jsdelivr_index",
+      "name": "Fastly jsDelivr CDN (Index)",
+      "url": "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
+      "priority": 20,
+      "enabled": true,
+      "region": "global"
+    },
+    {
+      "id": "github_raw_direct_index",
+      "name": "GitHub Raw Direct (Index)",
+      "url": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+      "priority": 900,
+      "enabled": true,
+      "region": "global"
+    }
+  ],
+  "mirrors": [
+    {
+      "id": "direct",
+      "name": "GitHub Direct",
+      "type": "direct",
+      "supports": [
+        "all"
+      ],
+      "priority": 900,
+      "region": "global",
+      "timeout_ms": 15000,
+      "enabled": true
+    }
+  ],
+  "fallback_policy": {
+    "resolve_timeout_ms": 4000,
+    "connect_timeout_ms": 6000,
+    "send_timeout_ms": 10000,
+    "receive_timeout_ms": 20000,
+    "max_retries_per_mirror": 1,
+    "retryable_http_statuses": [
+      408,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "circuit_breaker_failures": 3,
+    "circuit_breaker_cooldown_sec": 300,
+    "require_https": true,
+    "verify_sha256_before_accept": true
+  }
+}

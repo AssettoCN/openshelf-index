@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / "docs/contracts"
-REPOSITORY = "Undefined-Studio/openshelf-index"
+REPOSITORY = "AssettoCN/openshelf-index"
 CSP_VERSION = "0.3.1"
 CSP_BUILD = 4302
 SCHEMA_VERSION = "1.0.0"
@@ -17,6 +17,7 @@ MAX_SIZE = 100 * 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{1,63}")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+")
 VERSION = re.compile(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[A-Za-z0-9.-]+)?")
+GIT_SHA = re.compile(r"[0-9a-f]{40}")
 HEX256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -97,7 +98,12 @@ def validate_documents(index, mirrors):
             upstream = entry["upstream"]
             if entry["repo_url"] != f"https://github.com/{upstream['owner']}/{upstream['repo']}":
                 raise PipelineError(f"{entry['plugin_id']}: inconsistent upstream provenance")
-            if upstream["release_tag"].removeprefix("v") != entry["version"]:
+            tag = upstream["release_tag"]
+            if tag == upstream.get("commit_sha"):
+                expected_tree = f"{entry['repo_url']}/tree/{tag}/{entry['app_id']}"
+                if upstream["release_url"] != expected_tree:
+                    raise PipelineError(f"{entry['plugin_id']}: inconsistent source tree provenance")
+            elif tag.removeprefix("v") != entry["version"]:
                 raise PipelineError(f"{entry['plugin_id']}: inconsistent release version")
             preview = entry.get("preview", {})
             for url in [entry["repo_url"], upstream["release_url"], *preview.get("screenshots", [])]:
