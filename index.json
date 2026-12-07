@@ -1,15 +1,15 @@
 {
   "$meta": {
     "schemaVersion": "1.0.0",
-    "generatedAt": "2026-12-07T14:00:01Z",
-    "indexRevision": 1796652001352,
+    "generatedAt": "2026-12-07T14:34:31Z",
+    "indexRevision": 1796654071284,
     "minClientVersion": "0.1.0",
     "minCspVersion": "0.3.1",
     "minCspBuild": 4302,
     "name": "OpenShelf Official Index",
     "repository": "https://github.com/AssettoCN/openshelf-index",
     "mirrorsUrl": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
-    "mirrorsVersion": "2026.12.07.1796652001352"
+    "mirrorsVersion": "2026.12.07.1796654071284"
   },
   "plugins": [
     {

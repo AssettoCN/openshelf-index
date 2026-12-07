@@ -1,8 +1,8 @@
 {
   "$meta": {
     "schemaVersion": "1.0.0",
-    "version": "2026.12.07.1796652001352",
-    "generatedAt": "2026-12-07T14:00:01Z",
+    "version": "2026.12.07.1796654071284",
+    "generatedAt": "2026-12-07T14:34:31Z",
     "ttlSeconds": 21600,
     "selfUrls": [
       "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
@@ -37,6 +37,81 @@
     }
   ],
   "mirrors": [
+    {
+      "id": "ghfast_cn",
+      "name": "GHFast Proxy (CN)",
+      "type": "prefix",
+      "url_template": "https://ghfast.top/",
+      "supports": [
+        "release",
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
+      "priority": 10,
+      "region": "cn",
+      "timeout_ms": 8000,
+      "enabled": true
+    },
+    {
+      "id": "gh_proxy_com_cn",
+      "name": "GH-Proxy.com (CN)",
+      "type": "prefix",
+      "url_template": "https://gh-proxy.com/",
+      "supports": [
+        "release",
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
+      "priority": 20,
+      "region": "cn",
+      "timeout_ms": 8000,
+      "enabled": true
+    },
+    {
+      "id": "ghproxy_net_cn",
+      "name": "GHProxy.net (CN)",
+      "type": "prefix",
+      "url_template": "https://ghproxy.net/",
+      "supports": [
+        "release",
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
+      "priority": 25,
+      "region": "cn",
+      "timeout_ms": 8000,
+      "enabled": false,
+      "notes": "Disabled after raw HTTP 502 and release download timeouts."
+    },
+    {
+      "id": "jsdelivr_raw",
+      "name": "jsDelivr (Raw Assets)",
+      "type": "template",
+      "url_template": "https://cdn.jsdelivr.net/gh/{owner}/{repo}@{branch}/{path}",
+      "supports": [
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "raw.githubusercontent.com"
+      ],
+      "priority": 30,
+      "region": "global",
+      "timeout_ms": 8000,
+      "enabled": true
+    },
     {
       "id": "direct",
       "name": "GitHub Direct",
