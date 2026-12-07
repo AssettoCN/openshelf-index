@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenShelf — Assetto Corsa 游戏内开源 Lua 应用商店</title>
+  <meta name="description" content="OpenShelf 是面向 Assetto Corsa (CSP ≥ 0.3.1) 的游戏内开源 Lua 应用商店。支持 Content Manager 一键安装与手动 ZIP 安装。">
+  <link rel="canonical" href="https://assetto.cn/openshelf-index/">
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --surface: #13151a;
+      --surface-2: #191c23;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f5f8;
+      --muted: #98a1b2;
+      --subtle: #6e7687;
+      --accent: #e5433b;
+      --accent-hover: #f0534b;
+      --accent-soft: rgba(229, 67, 59, 0.14);
+      --ok: #34c77b;
+      --mono: "JetBrains Mono", "Cascadia Code", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 50% -8%, rgba(229, 67, 59, 0.16), transparent 72%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      background-position: top center, -1px -1px, -1px -1px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), #b92c25);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(229, 67, 59, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 16px;
+    }
+
+    .version-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav a {
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .nav a:hover {
+      color: var(--text);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 44px;
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(19, 21, 26, 0.8);
+      margin-bottom: 22px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(52, 199, 123, 0.65);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+
+    h1 .accent {
+      color: var(--accent);
+    }
+
+    .lead {
+      margin: 0 0 32px;
+      max-width: 620px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 0 22px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(229, 67, 59, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 10px 28px rgba(229, 67, 59, 0.38);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      font-size: 13px;
+      color: var(--subtle);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(19, 21, 26, 0.72);
+    }
+
+    .meta-strip code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-strip a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .meta-strip a:hover {
+      color: var(--text);
+    }
+
+    .copy-btn {
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .hero-note {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    /* Sections */
+    section {
+      padding: 32px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .section-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    /* Highlights */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Fallback steps */
+    .method-card {
+      padding: 20px 22px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .method-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #ff8e88;
+    }
+
+    .badge-neutral {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+
+    .steps {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .steps li {
+      margin-bottom: 7px;
+    }
+
+    .steps li:last-child {
+      margin-bottom: 0;
+    }
+
+    .steps strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .inline-code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #e4e8f0;
+      word-break: break-all;
+    }
+
+    /* Troubleshooting */
+    .faq {
+      margin-top: 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(19, 21, 26, 0.55);
+      overflow: hidden;
+    }
+
+    .faq details {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq details:last-child {
+      border-bottom: none;
+    }
+
+    .faq summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq summary::after {
+      content: "+";
+      font-family: var(--mono);
+      color: var(--subtle);
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .faq details[open] summary::after {
+      content: "−";
+    }
+
+    .faq .answer {
+      padding: 0 18px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Links & Support */
+    .link-list {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .link-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      text-decoration: none;
+      font-size: 13.5px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .link-list a:hover {
+      border-color: var(--border-strong);
+      background: #20242d;
+    }
+
+    .link-list .hint {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    .sponsor-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .sponsor-status {
+      display: inline-block;
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--subtle);
+    }
+
+    footer {
+      padding: 26px 0 44px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .hero {
+        padding: 42px 0 32px;
+      }
+
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .actions .btn {
+        width: 100%;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="https://assetto.cn/openshelf-index/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 17h10"></path>
+          </svg>
+        </span>
+        <span class="brand-name">OpenShelf</span>
+        <span class="version-tag">v0.1.0</span>
+      </a>
+      <nav class="nav" aria-label="快捷导航">
+        <a href="#fallback">手动安装</a>
+        <a href="https://github.com/AssettoCN/openshelf-index" target="_blank" rel="noopener noreferrer">索引仓库</a>
+        <a href="#support">支持项目</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="eyebrow">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Assetto Corsa · CSP ≥ 0.3.1 (Build 4302) · 免费开源</span>
+        </div>
+        <h1>游戏内开源 Lua 应用商店<span class="accent">.</span></h1>
+        <p class="lead">
+          在 Assetto Corsa 游戏内直接浏览、安全校验并一键安装社区开源 Lua 应用。
+          无需反复找网盘与手动解压，支持多镜像回退与独立管理。
+        </p>
+
+        <div class="actions">
+          <a
+            id="one-click-install"
+            class="btn btn-primary"
+            href="acmanager://install?url=https%3A%2F%2Fassetto.cn%2Fopenshelf-index%2Fdownloads%2Fopenshelf-0.1.0.zip"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+            一键安装到 Content Manager
+          </a>
+          <a
+            class="btn btn-secondary"
+            href="https://assetto.cn/openshelf-index/downloads/openshelf-0.1.0.zip"
+            download="openshelf-0.1.0.zip"
+          >
+            手动下载 ZIP（43 KB）
+          </a>
+        </div>
+
+        <div class="meta-strip">
+          <span>安装包：<code>openshelf-0.1.0.zip</code></span>
+          <span>SHA-256：<code id="sha256-short" title="a23ba0b6c69b4a1de007596b15b1c0115e11a32802c489adc60cde1a3514643f">a23ba0b6…3514643f</code></span>
+          <button
+            type="button"
+            class="copy-btn"
+            data-copy="a23ba0b6c69b4a1de007596b15b1c0115e11a32802c489adc60cde1a3514643f"
+          >复制校验值</button>
+          <a href="https://assetto.cn/openshelf-index/downloads/openshelf-0.1.0.zip.sha256">校验文件</a>
+        </div>
+
+        <p class="hero-note">
+          点击「一键安装」后浏览器会请求打开 Content Manager，CM 右上角下载队列将识别为 <span class="inline-code">Lua app "OpenShelf"</span>。
+        </p>
+      </div>
+
+      <section aria-labelledby="highlights-title">
+        <div class="section-head">
+          <h2 id="highlights-title">产品亮点</h2>
+          <span class="section-tag">PHASE 1 · CSP LUA APP</span>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>游戏内即装即用</h3>
+            <p>直接集成在侧边栏 All Apps，中文展示社区开源 Lua 应用，一键安装、更新与卸载，无需切出游戏折腾目录。</p>
+          </article>
+          <article class="card">
+            <h3>静态扫描与 SHA-256 校验</h3>
+            <p>入库流水线统一规整为标准 <span class="inline-code">apps/lua/</span> 结构并拦截危险文件，客户端落盘前强制核验文件哈希。</p>
+          </article>
+          <article class="card">
+            <h3>国内友好镜像回退</h3>
+            <p>支持多路 CDN、在线镜像配置热更新与自动故障回退，也允许在设置中填写自定义代理前缀。</p>
+          </article>
+          <article class="card">
+            <h3>公开索引与协议合规</h3>
+            <p>白名单、安全规则与索引构建流程全部公开可审，保留上游开源许可证并支持原作者随时申诉撤下。</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="fallback" aria-labelledby="fallback-title">
+        <div class="section-head">
+          <h2 id="fallback-title">不支持 acmanager:// 时的兜底安装</h2>
+          <span class="section-tag">FALLBACK GUIDE</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="method-card">
+            <h3 class="method-title">
+              <span class="badge">推荐兜底</span>
+              方案 A：拖拽 ZIP 到 Content Manager
+            </h3>
+            <ol class="steps">
+              <li>点击上方「<strong>手动下载 ZIP</strong>」获取 <span class="inline-code">openshelf-0.1.0.zip</span>。</li>
+              <li>打开 Content Manager，直接将该 <span class="inline-code">.zip</span> 文件<strong>拖放</strong>到 CM 主窗口任意位置。</li>
+              <li>点击 CM 右上角闪烁的<strong>三条横线（下载/安装队列）</strong>图标，确认识别为 <span class="inline-code">Lua app "OpenShelf"</span> 后点击 <strong>Install</strong>。</li>
+            </ol>
+          </article>
+
+          <article class="method-card">
+            <h3 class="method-title">
+              <span class="badge badge-neutral">纯手工</span>
+              方案 B：手动解压到 AC 根目录
+            </h3>
+            <ol class="steps">
+              <li>下载 <span class="inline-code">openshelf-0.1.0.zip</span>，直接解压到 Assetto Corsa 安装根目录（如 <span class="inline-code">...\steamapps\common\assettocorsa\</span>）。</li>
+              <li>核对最终文件位于 <span class="inline-code">apps\lua\openshelf\manifest.ini</span> 与 <span class="inline-code">openshelf.lua</span>，<strong>不要</strong>多套一层目录。</li>
+              <li>进游戏后在任务栏 <strong>All Apps</strong> 中开启 <strong>OpenShelf</strong>（需 CSP ≥ <span class="inline-code">0.3.1</span>）。</li>
+            </ol>
+          </article>
+        </div>
+
+        <div class="faq">
+          <details>
+            <summary>点击「一键安装」没有反应或浏览器提示无法打开协议？</summary>
+            <div class="answer">
+              请打开 Content Manager → <span class="inline-code">Settings</span> → <span class="inline-code">Content Manager</span> → <span class="inline-code">General</span>，检查并启用 <span class="inline-code">acmanager://</span> 协议注册（必要时以管理员权限运行 CM 点击修复）。也可直接改用上方方案 A 拖拽安装。
+            </div>
+          </details>
+          <details>
+            <summary>CM 右上角提示下载失败或连接超时？</summary>
+            <div class="answer">
+              部分网络环境下 CM 内置下载器不走系统代理。请改用浏览器点击「手动下载 ZIP」，下载完成后直接把压缩包拖入 CM 窗口安装。
+            </div>
+          </details>
+          <details>
+            <summary>Linux / Steam Deck（Proton / Wine）用户如何安装？</summary>
+            <div class="answer">
+              若未配置 <span class="inline-code">x-scheme-handler/acmanager</span> 桌面关联，请直接下载 ZIP 并按方案 B 解压至 <span class="inline-code">assettocorsa/</span> 目录。
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="support" aria-labelledby="resources-title">
+        <div class="section-head">
+          <h2 id="resources-title">开源索引与支持项目</h2>
+          <span class="section-tag">OPEN SOURCE</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>公开索引与仓库</h3>
+            <p>商店应用索引、安全扫描脚本与收录白名单托管于 AssettoCN 公开仓库，欢迎提交开源 Lua 应用。</p>
+            <ul class="link-list">
+              <li>
+                <a href="https://github.com/AssettoCN/openshelf-index" target="_blank" rel="noopener noreferrer">
+                  <span>OpenShelf 索引仓库</span>
+                  <span class="hint">GitHub ↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json" target="_blank" rel="noopener noreferrer">
+                  <span>公网应用索引</span>
+                  <span class="hint">index.json ↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json" target="_blank" rel="noopener noreferrer">
+                  <span>镜像回退配置</span>
+                  <span class="hint">mirrors.json ↗</span>
+                </a>
+              </li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>自愿打赏</h3>
+            <p>OpenShelf 始终免费、开源、无广告、无付费功能墙。如果你觉得它节省了找插件的时间，欢迎未来随缘支持服务器与镜像维护。</p>
+            <div class="sponsor-box">
+              <span class="sponsor-status">COMING SOON · 占位</span>
+              <div>自愿赞赏通道正在准备中，后续将在此公示赞赏入口（如爱发电 / 赞赏码），所有核心功能均不与打赏挂钩。</div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>OpenShelf · AssettoCN · MIT License</span>
+      <span>
+        Pages 入口：<a href="https://assetto.cn/openshelf-index/">assetto.cn/openshelf-index</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var value = btn.getAttribute('data-copy');
+        if (!value || !navigator.clipboard) return;
+        navigator.clipboard.writeText(value).then(function () {
+          var original = btn.textContent;
+          btn.textContent = '已复制';
+          setTimeout(function () {
+            btn.textContent = original;
+          }, 1600);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
