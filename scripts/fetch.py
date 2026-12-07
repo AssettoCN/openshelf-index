@@ -12,19 +12,19 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from scripts.archive import FORMATS, NOTICE, normalize, safe_parts, suffix
 from scripts.common import (
-    ID, MAX_SIZE, REPO, ROOT, SCHEMAS, VERSION, PipelineError, read_json, sha256, write_json,
+    GIT_SHA, ID, MAX_SIZE, REPO, ROOT, SCHEMAS, VERSION, PipelineError, read_json, sha256, write_json,
 )
 
 FIXTURES = ROOT / "tests/fixtures"
 API = "https://api.github.com"
-ASSET_HOSTS = {"api.github.com", "github.com", "release-assets.githubusercontent.com",
+ASSET_HOSTS = {"api.github.com", "codeload.github.com", "github.com", "release-assets.githubusercontent.com",
                "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
 MAX_API_RESPONSE = 4 * 1024 * 1024
 WHITELIST_FIELDS = {
     "plugin_id", "app_id", "repo", "name", "name_zh", "description_zh", "author", "license", "category",
 }
-OPTIONAL = {"asset_pattern", "description", "preview", "source_app_id", "source_subpath",
-            "sync_manifest_version", "tags"}
+OPTIONAL = {"asset_pattern", "description", "preview", "repo_url", "source_app_id", "source_subpath",
+            "sync_manifest_version", "tags", "upstream", "version"}
 
 
 class GitHubRedirects(HTTPRedirectHandler):
@@ -46,8 +46,10 @@ class GitHub:
         self.opener = build_opener(GitHubRedirects)
 
     def _request(self, path, binary, authenticate):
+        # The source ZIP endpoint negotiates a JSON API redirect, even though its final body is binary.
+        accept = "application/octet-stream" if binary and "/releases/assets/" in path else "application/vnd.github+json"
         request = Request(API + path, headers={
-            "Accept": "application/octet-stream" if binary else "application/vnd.github+json",
+            "Accept": accept,
             "User-Agent": "OpenShelf-index",
             "X-GitHub-Api-Version": "2022-11-28",
         })
@@ -102,6 +104,20 @@ def load_whitelist(path, fixture):
                 or config["license"] not in licenses or config["category"] not in categories):
             raise PipelineError(f"{pid}: invalid app id, repository, license or category")
         safe_parts(app)
+        repo_url = f"https://github.com/{repo}"
+        if config.get("repo_url", repo_url) != repo_url:
+            raise PipelineError(f"{pid}: repo_url must match repo")
+        if "upstream" in config:
+            upstream = config["upstream"]
+            version = config.get("version")
+            if (not isinstance(upstream, dict) or set(upstream) != {"commit_sha"}
+                    or not isinstance(upstream["commit_sha"], str)
+                    or not GIT_SHA.fullmatch(upstream["commit_sha"])
+                    or not isinstance(version, str) or not VERSION.fullmatch(version)
+                    or {"asset_pattern", "source_subpath", "sync_manifest_version"} & config.keys()):
+                raise PipelineError(f"{pid}: source apps require a full commit SHA and manifest version")
+        elif "version" in config:
+            raise PipelineError(f"{pid}: version can only be set for a source app")
         if "source_app_id" in config and (
             not isinstance(config["source_app_id"], str) or not ID.fullmatch(config["source_app_id"])
         ):
@@ -137,19 +153,15 @@ def _repo_file(response):
     return base64.b64decode("".join(response["content"].split()), validate=True)
 
 
-def _fetch_release(config, github, temp):
-    repo = config["repo"]
+def _repo_base(repo, github):
     base = f"/repos/{repo}"
     repository = github.request(base)
     if repository["private"] or repository["full_name"].casefold() != repo.casefold():
         raise PipelineError("whitelist must name the canonical public upstream repository")
-    release = github.request(base + "/releases/latest")
-    tag = release["tag_name"]
-    if not VERSION.fullmatch(tag.removeprefix("v")):
-        raise PipelineError(f"unsupported release version: {tag}")
-    sha = github.request(base + "/commits/" + quote(tag, safe=""))["sha"]
-    if not re.fullmatch(r"[0-9a-f]{40}", sha):
-        raise PipelineError("invalid release commit SHA")
+    return base
+
+
+def _fetch_license(config, github, base, sha):
     license_info = github.request(base + f"/license?ref={sha}")
     spdx = (license_info.get("license") or {}).get("spdx_id")
     if spdx not in (config["license"], config["license"].removesuffix("-only")):
@@ -157,12 +169,25 @@ def _fetch_release(config, github, temp):
     license_name = license_info["path"]
     if not re.fullmatch(r"LICENSE(?:[._-][A-Za-z0-9_.-]+)?", license_name, re.I):
         raise PipelineError("upstream needs a recognized LICENSE file at the repository root")
-    license_url = f"https://github.com/{repo}/blob/{sha}/{quote(license_name, safe='')}"
+    license_url = f"https://github.com/{config['repo']}/blob/{sha}/{quote(license_name, safe='')}"
     notices = {}
     for item in github.request(base + f"/contents?ref={sha}"):
         name = item["name"]
         if NOTICE.fullmatch(name) and item["type"] == "file":
             notices[name] = _repo_file(github.request(base + f"/contents/{quote(name, safe='')}?ref={sha}"))
+    return license_url, _repo_file(license_info), notices
+
+
+def _fetch_release(config, github, temp):
+    base = _repo_base(config["repo"], github)
+    release = github.request(base + "/releases/latest")
+    tag = release["tag_name"]
+    if not VERSION.fullmatch(tag.removeprefix("v")):
+        raise PipelineError(f"unsupported release version: {tag}")
+    sha = github.request(base + "/commits/" + quote(tag, safe=""))["sha"]
+    if not GIT_SHA.fullmatch(sha):
+        raise PipelineError("invalid release commit SHA")
+    license_url, license_data, notices = _fetch_license(config, github, base, sha)
     asset = _select_asset(release, config.get("asset_pattern"))
     if not 0 < asset["size"] <= MAX_SIZE:
         raise PipelineError("release asset exceeds 100 MiB or is empty")
@@ -174,7 +199,27 @@ def _fetch_release(config, github, temp):
     return path, {
         "tag": tag, "published_at": release["published_at"], "commit_sha": sha,
         "asset_name": asset["name"], "license_url": license_url,
-    }, _repo_file(license_info), notices
+    }, license_data, notices
+
+
+def _fetch_source(config, github, temp, archives):
+    repo = config["repo"]
+    sha = config["upstream"]["commit_sha"]
+    key = repo, sha, config["license"]
+    if key not in archives:
+        base = _repo_base(repo, github)
+        commit = github.request(base + f"/commits/{sha}")
+        if commit["sha"] != sha:
+            raise PipelineError("resolved source commit does not match the whitelist")
+        license_url, license_data, notices = _fetch_license(config, github, base, sha)
+        path = temp / f"source-{len(archives)}.zip"
+        path.write_bytes(github.request(base + f"/zipball/{sha}", binary=True))
+        archives[key] = path, commit["commit"]["committer"]["date"], license_url, license_data, notices
+    path, published_at, license_url, license_data, notices = archives[key]
+    return path, {
+        "tag": sha, "commit_sha": sha, "published_at": published_at, "license_url": license_url,
+        "source_url": f"https://github.com/{repo}/tree/{sha}/{config['app_id']}",
+    }, license_data, notices
 
 
 def _fixture_release(config, temp):
@@ -188,12 +233,16 @@ def _fixture_release(config, temp):
     return path, read_json(FIXTURES / "releases.json")[pid], (FIXTURES / "licenses" / pid).read_bytes(), {}
 
 
-def fetch(work, fixture):
+def fetch(work, fixture, *, source_only=False):
     snapshot = work / "inputs"
     if snapshot.exists():
         raise PipelineError(f"{work} already contains a fetch snapshot; choose a new --work directory")
     work.mkdir(parents=True, exist_ok=True)
     configs = load_whitelist((FIXTURES if fixture else ROOT) / "whitelist.json", fixture)
+    if source_only:
+        configs = [config for config in configs if "upstream" in config]
+        if not configs:
+            raise PipelineError("the whitelist has no active source apps")
     github = None if fixture else GitHub(os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
     results = []
     staging = work / "staging"
@@ -203,14 +252,21 @@ def fetch(work, fixture):
         temp = Path(temporary)
         staged = temp / "staging"
         staged.mkdir()
+        archives = {}
         for config in configs:
             try:
-                release_data = _fixture_release(config, temp) if fixture else _fetch_release(config, github, temp)
-                asset, release, license_data, notices = release_data
-                version = release["tag"].removeprefix("v")
+                source_app = None
+                if fixture:
+                    asset, release, license_data, notices = _fixture_release(config, temp)
+                elif "upstream" in config:
+                    asset, release, license_data, notices = _fetch_source(config, github, temp, archives)
+                    source_app = config["app_id"]
+                else:
+                    asset, release, license_data, notices = _fetch_release(config, github, temp)
+                version = config["version"] if source_app else release["tag"].removeprefix("v")
                 if not VERSION.fullmatch(version):
-                    raise PipelineError(f"invalid release version {version!r}")
-                files = normalize(asset, config, version, license_data, notices)
+                    raise PipelineError(f"invalid app version {version!r}")
+                files = normalize(asset, config, version, license_data, notices, source_app=source_app)
             except PipelineError as error:
                 raise PipelineError(f"{config['plugin_id']}: {error}") from error
             prefix = staged / "apps" / "lua" / config["app_id"]

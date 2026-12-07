@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 BUNDLE = Path(__file__).resolve().parent
-M3_INDEX_URL = "https://raw.githubusercontent.com/Undefined-Studio/openshelf-index/main/index.json"
+M3_INDEX_URL = "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json"
 
 
 def load_assets(prefix):

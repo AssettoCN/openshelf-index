@@ -7,7 +7,7 @@
     "minCspVersion": "0.3.1",
     "minCspBuild": 4302,
     "name": "OpenShelf Fixture Index",
-    "repository": "https://github.com/Undefined-Studio/openshelf-index",
+    "repository": "https://github.com/AssettoCN/openshelf-index",
     "mirrorsUrl": "https://index.example.invalid/mirrors.json",
     "mirrorsVersion": "2026.12.07.1796646787476",
     "selfUpdate": {

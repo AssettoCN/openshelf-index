@@ -1,0 +1,172 @@
+{
+  "$meta": {
+    "schemaVersion": "1.0.0",
+    "generatedAt": "2026-12-07T14:00:01Z",
+    "indexRevision": 1796652001352,
+    "minClientVersion": "0.1.0",
+    "minCspVersion": "0.3.1",
+    "minCspBuild": 4302,
+    "name": "OpenShelf Official Index",
+    "repository": "https://github.com/AssettoCN/openshelf-index",
+    "mirrorsUrl": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
+    "mirrorsVersion": "2026.12.07.1796652001352"
+  },
+  "plugins": [
+    {
+      "plugin_id": "csp_car_mirrors",
+      "app_id": "CarMirrorsConfigurator",
+      "name": "Car Mirrors",
+      "name_zh": "后视镜调节",
+      "description_zh": "调节车内和车外后视镜，也可为自制车辆准备默认设置。",
+      "author": "x4fab",
+      "license": "MIT",
+      "category": "utility",
+      "type": "lua_app",
+      "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+      "version": "1.4.0",
+      "upstream": {
+        "provider": "github",
+        "owner": "ac-custom-shaders-patch",
+        "repo": "app-csp-defaults",
+        "release_tag": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "release_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/tree/7b9a279919ecc44cf0903dbb30547c53d03a2561/CarMirrorsConfigurator"
+      },
+      "download": {
+        "filename": "csp_car_mirrors-1.4.0.zip",
+        "size": 5924,
+        "sha256": "1d2ccd9a65bacffed67d55fd8f5a12da80325040af46a182debdae3298bb9a0d",
+        "url": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/packages/1d2ccd9a65bacffed67d55fd8f5a12da80325040af46a182debdae3298bb9a0d/csp_car_mirrors-1.4.0.zip"
+      },
+      "min_csp_version": "0.3.1",
+      "min_csp_build": 4302,
+      "install_path": "apps/lua/CarMirrorsConfigurator",
+      "updated_at": "2026-09-09T16:17:26Z",
+      "security": {
+        "scan_version": "1.0.0",
+        "scanned_at": "2026-12-07T13:59:59Z",
+        "status": "passed_with_warnings",
+        "warnings_count": 2,
+        "allowlisted_rules": []
+      },
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+    },
+    {
+      "plugin_id": "csp_flashlight",
+      "app_id": "Flashlight",
+      "name": "Flashlight",
+      "name_zh": "相机手电筒",
+      "description_zh": "在相机前方添加照明，方便检查和调试赛道。",
+      "author": "x4fab",
+      "license": "MIT",
+      "category": "visual",
+      "type": "lua_app",
+      "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+      "version": "1.2.3",
+      "upstream": {
+        "provider": "github",
+        "owner": "ac-custom-shaders-patch",
+        "repo": "app-csp-defaults",
+        "release_tag": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "release_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/tree/7b9a279919ecc44cf0903dbb30547c53d03a2561/Flashlight"
+      },
+      "download": {
+        "filename": "csp_flashlight-1.2.3.zip",
+        "size": 4015,
+        "sha256": "b50318bb14a67d1b2124b39965120ef99fdcc04bb79cc2c6d422cacc0e825584",
+        "url": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/packages/b50318bb14a67d1b2124b39965120ef99fdcc04bb79cc2c6d422cacc0e825584/csp_flashlight-1.2.3.zip"
+      },
+      "min_csp_version": "0.3.1",
+      "min_csp_build": 4302,
+      "install_path": "apps/lua/Flashlight",
+      "updated_at": "2026-09-09T16:17:26Z",
+      "security": {
+        "scan_version": "1.0.0",
+        "scanned_at": "2026-12-07T13:59:59Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": []
+      },
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+    },
+    {
+      "plugin_id": "csp_radar",
+      "app_id": "Radar",
+      "name": "Radar",
+      "name_zh": "车辆雷达",
+      "description_zh": "以俯视图显示周围车辆，帮助判断并排行车时的相对位置。",
+      "author": "x4fab",
+      "license": "MIT",
+      "category": "radar",
+      "type": "lua_app",
+      "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+      "version": "0.9.2",
+      "upstream": {
+        "provider": "github",
+        "owner": "ac-custom-shaders-patch",
+        "repo": "app-csp-defaults",
+        "release_tag": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "release_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/tree/7b9a279919ecc44cf0903dbb30547c53d03a2561/Radar"
+      },
+      "download": {
+        "filename": "csp_radar-0.9.2.zip",
+        "size": 9474,
+        "sha256": "8daf5b5877dc440d57f8c8ec83f8ccd0463d1c5c0de93e2ca81e67134d4ddac9",
+        "url": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/packages/8daf5b5877dc440d57f8c8ec83f8ccd0463d1c5c0de93e2ca81e67134d4ddac9/csp_radar-0.9.2.zip"
+      },
+      "min_csp_version": "0.3.1",
+      "min_csp_build": 4302,
+      "install_path": "apps/lua/Radar",
+      "updated_at": "2026-09-09T16:17:26Z",
+      "security": {
+        "scan_version": "1.0.0",
+        "scanned_at": "2026-12-07T13:59:59Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": []
+      },
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+    },
+    {
+      "plugin_id": "csp_time_shift",
+      "app_id": "TimeShift",
+      "name": "Time Shift",
+      "name_zh": "练习回溯",
+      "description_zh": "在离线练习中回到较早时刻，反复练习同一段赛道。",
+      "author": "x4fab",
+      "license": "MIT",
+      "category": "utility",
+      "type": "lua_app",
+      "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+      "version": "0.8",
+      "upstream": {
+        "provider": "github",
+        "owner": "ac-custom-shaders-patch",
+        "repo": "app-csp-defaults",
+        "release_tag": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561",
+        "release_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/tree/7b9a279919ecc44cf0903dbb30547c53d03a2561/TimeShift"
+      },
+      "download": {
+        "filename": "csp_time_shift-0.8.zip",
+        "size": 4818,
+        "sha256": "1205341268f322b8bae7ebaf35d4c7a0f14a475e32d04957158d02e685617fac",
+        "url": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/packages/1205341268f322b8bae7ebaf35d4c7a0f14a475e32d04957158d02e685617fac/csp_time_shift-0.8.zip"
+      },
+      "min_csp_version": "0.3.1",
+      "min_csp_build": 4302,
+      "install_path": "apps/lua/TimeShift",
+      "updated_at": "2026-09-09T16:17:26Z",
+      "security": {
+        "scan_version": "1.0.0",
+        "scanned_at": "2026-12-07T13:59:59Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": []
+      },
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+    }
+  ]
+}

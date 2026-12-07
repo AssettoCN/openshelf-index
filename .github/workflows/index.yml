@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Offline fixture or latest upstream releases
+        description: Offline fixture or upstream apps
         type: choice
         options: [fixture, upstream]
         default: fixture
@@ -71,7 +71,7 @@ jobs:
       - name: Fetch and normalize fixture
         if: steps.mode.outputs.source == 'fixture'
         run: python scripts/pipeline.py --work "$WORK" fetch --fixture
-      - name: Fetch and normalize GitHub release assets
+      - name: Fetch and normalize upstream apps
         if: steps.mode.outputs.source == 'upstream'
         env:
           GH_TOKEN: ${{ github.token }}

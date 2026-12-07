@@ -13,7 +13,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from scripts.archive import normalize, safe_parts
 from scripts.common import PipelineError, validate_documents
-from scripts.fetch import GitHub
+from scripts.fetch import GitHub, fetch
+from scripts.pipeline import build_index, package, scan
 from scripts.security_scan import scan_file
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +79,79 @@ class PipelineTests(unittest.TestCase):
             self.run_stage(work, "package", expected=1)
             self.run_stage(work, "build-index", expected=1)
             self.assertFalse((work / "dist").exists())
+
+    def test_source_seed_preserves_manifest_license_and_commit_provenance(self):
+        repo = "example/defaults"
+        commit = "a" * 40
+        manifest = b"[ABOUT]\nNAME = Sample\nAUTHOR = Example\nVERSION = 1.0\n[SERVICE]\n"
+        license_text = b"Example MIT license\n"
+        config = {
+            "plugin_id": "sample", "app_id": "Sample", "repo": repo,
+            "repo_url": "https://github.com/example/defaults", "name": "Sample",
+            "name_zh": "Sample", "description_zh": "Example app", "author": "Example",
+            "license": "MIT", "category": "utility", "version": "1.0",
+            "upstream": {"commit_sha": commit},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "security").mkdir()
+            (root / "security/opt-out.json").write_text("[]", encoding="utf-8")
+            (root / "whitelist.json").write_text(json.dumps([config]), encoding="utf-8")
+            asset = root / "source.zip"
+            with ZipFile(asset, "w") as archive:
+                archive.writestr("defaults-a/Sample/manifest.ini", manifest)
+                archive.writestr("defaults-a/Sample/Sample.lua", b"return true\n")
+                archive.writestr("defaults-a/Other/utility.js", b"outside the selected app")
+            base = f"/repos/{repo}"
+            responses = {
+                base: {"private": False, "full_name": repo},
+                f"{base}/commits/{commit}": {
+                    "sha": commit, "commit": {"committer": {"date": "2026-09-09T16:17:26Z"}},
+                },
+                f"{base}/license?ref={commit}": {
+                    "type": "file", "encoding": "base64", "path": "LICENSE",
+                    "license": {"spdx_id": "MIT"}, "content": "RXhhbXBsZSBNSVQgbGljZW5zZQo=",
+                },
+                f"{base}/contents?ref={commit}": [],
+                f"{base}/zipball/{commit}": asset.read_bytes(),
+            }
+            work = root / "build"
+            with patch("scripts.fetch.ROOT", root), patch.object(
+                GitHub, "request", side_effect=lambda path, binary=False: responses[path],
+            ):
+                fetch(work, False, source_only=True)
+            self.assertEqual(scan(work), 0)
+            package(work)
+            build_index(work, "main")
+            dist = work / "dist"
+            index = json.loads((dist / "index.json").read_text(encoding="utf-8"))
+            mirrors = json.loads((dist / "mirrors.json").read_text(encoding="utf-8"))
+            validate_documents(index, mirrors)
+            self.assertNotIn("selfUpdate", index["$meta"])
+            self.assertEqual([source["url"] for source in mirrors["index_sources"]], [
+                "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
+                "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
+                "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+            ])
+            plugin, = index["plugins"]
+            self.assertEqual(plugin["upstream"]["commit_sha"], commit)
+            self.assertEqual(plugin["upstream"]["release_tag"], commit)
+            self.assertEqual(plugin["upstream"]["release_url"],
+                             f"https://github.com/example/defaults/tree/{commit}/Sample")
+            self.assertEqual(plugin["version"], "1.0")
+            path = dist / "sample-1.0.zip"
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(plugin["download"]["sha256"], digest)
+            self.assertEqual(plugin["download"]["url"],
+                             "https://raw.githubusercontent.com/AssettoCN/openshelf-index/"
+                             f"main/packages/{digest}/sample-1.0.zip")
+            with ZipFile(path) as archive:
+                prefix = "apps/lua/Sample/"
+                self.assertEqual(set(archive.namelist()), {
+                    prefix + "manifest.ini", prefix + "LICENSE", prefix + "Sample.lua",
+                })
+                self.assertEqual(archive.read(prefix + "manifest.ini"), manifest)
+                self.assertEqual(archive.read(prefix + "LICENSE"), license_text)
 
     def test_changed_file_invalidates_passed_scan(self):
         with tempfile.TemporaryDirectory() as directory:
