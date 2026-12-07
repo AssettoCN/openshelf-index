@@ -40,6 +40,8 @@ class PipelineTests(unittest.TestCase):
             index = json.loads((dist / "index.json").read_text(encoding="utf-8"))
             mirrors = json.loads((dist / "mirrors.json").read_text(encoding="utf-8"))
             validate_documents(index, mirrors)
+            self.assertEqual([source["url"] for source in mirrors["index_sources"]],
+                             ["https://index.example.invalid/index.json"])
             plugin, = index["plugins"]
             self.assertEqual(plugin["min_csp_build"], 4302)
             self.assertEqual(plugin["security"]["warnings_count"], 1)
@@ -128,10 +130,16 @@ class PipelineTests(unittest.TestCase):
             mirrors = json.loads((dist / "mirrors.json").read_text(encoding="utf-8"))
             validate_documents(index, mirrors)
             self.assertNotIn("selfUpdate", index["$meta"])
-            self.assertEqual([source["url"] for source in mirrors["index_sources"]], [
-                "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
-                "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
-                "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+            raw_index = "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json"
+            self.assertEqual([
+                (source["url"], source["priority"], source["region"], source["enabled"])
+                for source in mirrors["index_sources"]
+            ], [
+                (f"https://ghfast.top/{raw_index}", 5, "cn", True),
+                (f"https://gh-proxy.com/{raw_index}", 6, "cn", True),
+                ("https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json", 10, "global", True),
+                ("https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json", 20, "global", True),
+                (raw_index, 900, "global", True),
             ])
             plugin, = index["plugins"]
             self.assertEqual(plugin["upstream"]["commit_sha"], commit)
