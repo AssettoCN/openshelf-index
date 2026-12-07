@@ -1,0 +1,196 @@
+name: OpenShelf index
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Offline fixture or latest upstream releases
+        type: choice
+        options: [fixture, upstream]
+        default: fixture
+      commit_index:
+        description: Commit upstream metadata to a new review branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  WORK: .build/ci
+
+jobs:
+  build:
+    name: Check and build candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      candidate: ${{ steps.mode.outputs.candidate }}
+      audit: ${{ steps.summary.outputs.audit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          if ! ldconfig -p | grep -F 'libarchive.so' > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libarchive13t64
+          fi
+          python -m pip install -r requirements.txt
+      - name: Choose build mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          SOURCE: ${{ inputs.source }}
+          COMMIT_INDEX: ${{ inputs.commit_index }}
+          SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          source=fixture
+          if [[ "$EVENT" == schedule || "$SOURCE" == upstream || "$SAME_REPO_PR" == true ]]; then
+            source=upstream
+          fi
+          if [[ "$COMMIT_INDEX" == true ]]; then
+            if [[ "$EVENT" != workflow_dispatch || "$source" != upstream || "$GITHUB_REF" != refs/heads/main ]]; then
+              echo "::error::Candidate commits require a manual upstream run on main."
+              exit 1
+            fi
+            echo "candidate=automation-index-candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          fi
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+      - name: Test offline
+        run: python -m unittest discover -s tests -v
+      - name: Fetch and normalize fixture
+        if: steps.mode.outputs.source == 'fixture'
+        run: python scripts/pipeline.py --work "$WORK" fetch --fixture
+      - name: Fetch and normalize GitHub release assets
+        if: steps.mode.outputs.source == 'upstream'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/pipeline.py --work "$WORK" fetch
+      - name: Scan staged files
+        run: python scripts/pipeline.py --work "$WORK" security-scan
+      - name: Package and hash ZIPs
+        run: python scripts/pipeline.py --work "$WORK" package
+      - name: Generate and validate index and mirrors
+        env:
+          CANDIDATE: ${{ steps.mode.outputs.candidate }}
+        run: |
+          python scripts/pipeline.py --work "$WORK" build-index --ref "${CANDIDATE:-main}"
+          python scripts/pipeline.py --work "$WORK" validate
+      - name: Record scan summary
+        id: summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ ! -f "$WORK/scan-report.json" ]]; then
+            exit 0
+          fi
+          if [[ "$(wc -c < "$WORK/scan-summary.md")" -lt 1000000 ]]; then
+            cat "$WORK/scan-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Download the openshelf-audit artifact for the complete scan report.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo 'audit=true' >> "$GITHUB_OUTPUT"
+      - name: Upload scan report
+        if: ${{ !cancelled() && steps.summary.outputs.audit == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openshelf-audit
+          path: |
+            .build/ci/scan-report.json
+            .build/ci/scan-summary.md
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+      - name: Upload dry-run index and packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openshelf-candidate-${{ steps.mode.outputs.source }}
+          path: .build/ci/dist/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+  pr-audit:
+    name: Record scan on the PR
+    needs: build
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          needs.build.outputs.audit == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: openshelf-audit
+          path: audit
+      - name: Comment on PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo '<!-- openshelf-static-audit -->'
+            echo "[Actions run and full report]($RUN_URL)"
+            echo
+            if [[ "$(wc -c < audit/scan-summary.md)" -lt 60000 ]]; then
+              cat audit/scan-summary.md
+            else
+              echo 'Download the openshelf-audit artifact for the complete report.'
+            fi
+          } > audit/comment.md
+          endpoint="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
+          existing="$(gh api "$endpoint" --paginate --jq \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- openshelf-static-audit -->"))) | .id')"
+          if [[ -n "$existing" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/${existing%%$'\n'*}" \
+              -F body=@audit/comment.md --silent
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file audit/comment.md
+          fi
+
+  commit-candidate:
+    name: Commit candidate metadata
+    needs: build
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+          inputs.source == 'upstream' && inputs.commit_index && needs.build.outputs.candidate != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: openshelf-candidate-upstream
+          path: candidate
+      - name: Push metadata-only candidate branch
+        env:
+          CANDIDATE: ${{ needs.build.outputs.candidate }}
+        run: |
+          [[ "$CANDIDATE" == "automation-index-candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ]]
+          git switch -c "$CANDIDATE"
+          cp candidate/index.json candidate/mirrors.json .
+          git add -- index.json mirrors.json
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Build OpenShelf index candidate"
+          git push origin "HEAD:refs/heads/$CANDIDATE"
+          echo "Candidate metadata branch [$CANDIDATE]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$CANDIDATE)." \
+            >> "$GITHUB_STEP_SUMMARY"

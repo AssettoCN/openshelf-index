@@ -1,0 +1,32 @@
+[
+  {
+    "plugin_id": "retro_engineering_telemetry",
+    "app_id": "RetroEngineeringTelemetry",
+    "repo": "toastbuilds/assetto-corsa-retro-telemetry",
+    "name": "Retro Engineering Telemetry",
+    "name_zh": "复古工程遥测",
+    "description_zh": "在游戏中显示油门、刹车、离合、转向与力回馈遥测，可切换表盘和波形布局。",
+    "author": "Retro Engineering Telemetry contributors",
+    "license": "MIT",
+    "category": "telemetry",
+    "asset_pattern": "RetroEngineeringTelemetry-*.zip",
+    "preview": {
+      "icon": "https://avatars.githubusercontent.com/u/129893472?v=4"
+    }
+  },
+  {
+    "plugin_id": "retro_delta_bar",
+    "app_id": "CMRTRetroDeltaBar",
+    "repo": "toastbuilds/assetto-corsa-retro-delta-bar",
+    "name": "CMRT Retro Delta Bar",
+    "name_zh": "复古圈速差仪表",
+    "description_zh": "独立的圈速差仪表，在驾驶时显示与参考圈速的差距。",
+    "author": "CMRT Retro Delta Bar contributors",
+    "license": "MIT",
+    "category": "hud",
+    "asset_pattern": "CMRTRetroDeltaBar-*.zip",
+    "preview": {
+      "icon": "https://avatars.githubusercontent.com/u/129893472?v=4"
+    }
+  }
+]

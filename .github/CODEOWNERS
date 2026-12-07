@@ -1,0 +1,3 @@
+/.github/CODEOWNERS @Ereebay
+/security/allowlist.json @Ereebay
+/security/opt-out.json @Ereebay

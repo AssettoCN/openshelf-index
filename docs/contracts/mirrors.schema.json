@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openshelf.ac/schemas/v1/mirrors.schema.json",
+  "title": "OpenShelf Mirror & Fallback Configuration",
+  "description": "Remote-updatable mirror list, index source list, and automatic fallback policy for zero-server GitHub Releases distribution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$meta",
+    "index_sources",
+    "mirrors",
+    "fallback_policy"
+  ],
+  "properties": {
+    "$meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "version",
+        "generatedAt",
+        "ttlSeconds",
+        "selfUrls"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^1\\.\\d+\\.\\d+$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Monotonic version identifier matched against index.json $meta.mirrorsVersion."
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ttlSeconds": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 604800,
+          "description": "Recommended cache lifetime in seconds before background refresh."
+        },
+        "selfUrls": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "description": "Ordered HTTPS endpoints where updated mirrors.json can be fetched."
+        }
+      }
+    },
+    "index_sources": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered list of endpoints hosting index.json (avoids api.github.com).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "url",
+          "priority",
+          "enabled"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "cn",
+              "global",
+              "asia",
+              "eu",
+              "us"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "mirrors": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered mirror rules for rewriting canonical download URLs (smaller priority number is tried earlier).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "type",
+          "supports",
+          "priority",
+          "enabled"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "prefix",
+              "template",
+              "direct"
+            ],
+            "description": "'prefix' prepends url_template directly before canonical URL; 'template' substitutes {url}/{encoded_url}/{owner}/{repo}/{tag}/{filename}/{path}; 'direct' uses canonical URL unchanged."
+          },
+          "url_template": {
+            "type": "string",
+            "pattern": "^https://",
+            "description": "Required for 'prefix' and 'template' types. Must begin with https://."
+          },
+          "supports": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "release",
+                "raw",
+                "index",
+                "all"
+              ]
+            },
+            "description": "Resource classes supported by this mirror."
+          },
+          "match_hosts": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "description": "Optional source host filter (defaults to github.com and raw.githubusercontent.com)."
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Lower values are tried first. Priority 0 is reserved for player custom prefix."
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "cn",
+              "global",
+              "asia",
+              "eu",
+              "us"
+            ]
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 60000
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "prefix",
+                    "template"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "url_template"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fallback_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolve_timeout_ms",
+        "connect_timeout_ms",
+        "send_timeout_ms",
+        "receive_timeout_ms",
+        "max_retries_per_mirror",
+        "retryable_http_statuses",
+        "circuit_breaker_failures",
+        "circuit_breaker_cooldown_sec",
+        "require_https",
+        "verify_sha256_before_accept"
+      ],
+      "properties": {
+        "resolve_timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 30000
+        },
+        "connect_timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 30000
+        },
+        "send_timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000
+        },
+        "receive_timeout_ms": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 120000
+        },
+        "max_retries_per_mirror": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "retryable_http_statuses": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "uniqueItems": true
+        },
+        "circuit_breaker_failures": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "circuit_breaker_cooldown_sec": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3600
+        },
+        "require_https": {
+          "type": "boolean"
+        },
+        "verify_sha256_before_accept": {
+          "type": "boolean",
+          "const": true,
+          "description": "Mirrors are untrusted transport; SHA-256 verification is mandatory before accepting any downloaded package."
+        }
+      }
+    },
+    "extensions": {
+      "type": "object"
+    }
+  }
+}

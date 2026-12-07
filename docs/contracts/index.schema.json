@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openshelf.ac/schemas/v1/index.schema.json",
+  "title": "OpenShelf Plugin Index",
+  "description": "Static plugin registry index consumed by the OpenShelf in-game CSP Lua store client and produced by GitHub Actions (M2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$meta",
+    "plugins"
+  ],
+  "properties": {
+    "$meta": {
+      "type": "object",
+      "description": "Index-level metadata, version gates, mirror sync pointers, and optional client self-update descriptor.",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "indexRevision",
+        "minClientVersion",
+        "minCspVersion",
+        "repository"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^1\\.\\d+\\.\\d+$",
+          "description": "Contract schema version (SemVer). Major version 1 covers v1 Lua-app-only contracts."
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC timestamp when this index was generated."
+        },
+        "indexRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Monotonically increasing integer revision for fast client change detection."
+        },
+        "minClientVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$",
+          "description": "Minimum OpenShelf Lua client version required to parse this index safely."
+        },
+        "minCspVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "Baseline Custom Shaders Patch version verified by M0 (0.3.1)."
+        },
+        "minCspBuild": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Baseline CSP build code matching ac.getPatchVersionCode() (e.g. 4302 for 0.3.1)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Human-readable name of this index feed."
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Canonical HTTPS URL of the index repository."
+        },
+        "mirrorsUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Canonical HTTPS URL for the companion mirrors.json file."
+        },
+        "mirrorsVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Current version string of mirrors.json; client refreshes mirrors when this changes."
+        },
+        "selfUpdate": {
+          "$ref": "#/$defs/SelfUpdateDescriptor",
+          "description": "Latest OpenShelf client release metadata for in-game self-update."
+        },
+        "extensions": {
+          "type": "object",
+          "description": "Reserved metadata extension slot for future non-breaking additions."
+        }
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "description": "Ordered list of verified open-source CSP Lua apps available for installation.",
+      "items": {
+        "$ref": "#/$defs/PluginEntry"
+      }
+    }
+  },
+  "$defs": {
+    "SpdxOpenSourceLicense": {
+      "type": "string",
+      "description": "Strict allowlist of OSI/FSF-recognized open-source SPDX identifiers permitted in OpenShelf.",
+      "enum": [
+        "0BSD",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
+        "Apache-2.0",
+        "Artistic-2.0",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "BSL-1.0",
+        "CC0-1.0",
+        "EPL-2.0",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "ISC",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "MIT",
+        "MIT-0",
+        "MPL-2.0",
+        "Unlicense",
+        "Zlib"
+      ]
+    },
+    "DownloadInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "sha256",
+        "size",
+        "filename"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Canonical HTTPS URL to the normalized release ZIP asset (must not point to api.github.com)."
+        },
+        "mirrors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "uniqueItems": true,
+          "description": "Optional per-package mirror URLs supplementing global mirrors.json templates."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hexadecimal SHA-256 checksum of the ZIP package."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 104857600,
+          "description": "Exact byte size of the ZIP package (max 100 MiB)."
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}-[0-9A-Za-z._-]+\\.zip$",
+          "description": "Standardized ZIP filename following <plugin_id>-<version>.zip."
+        },
+        "direct_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Reserved field for future direct CDN/object-storage URL (e.g. R2/COS). Null or omitted in v1."
+        }
+      }
+    },
+    "SelfUpdateDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin_id",
+        "app_id",
+        "version",
+        "min_csp_version",
+        "released_at",
+        "download"
+      ],
+      "properties": {
+        "plugin_id": {
+          "type": "string",
+          "const": "openshelf"
+        },
+        "app_id": {
+          "type": "string",
+          "const": "openshelf"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$",
+          "description": "Latest available OpenShelf client SemVer version."
+        },
+        "min_csp_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "min_csp_build": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "released_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "critical": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, client displays a prominent update prompt (e.g. security or schema-breaking fix)."
+        },
+        "changelog_zh": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "release_notes_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "download": {
+          "$ref": "#/$defs/DownloadInfo"
+        }
+      }
+    },
+    "UpstreamInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "owner",
+        "repo",
+        "release_tag",
+        "release_url"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "github",
+            "gitlab",
+            "codeberg",
+            "other"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "repo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "release_tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "release_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "asset_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "PreviewInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Optional HTTPS URL to a square app icon (PNG/WebP)."
+        },
+        "screenshots": {
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "description": "Optional preview screenshot URLs (max 6)."
+        }
+      }
+    },
+    "SecurityAuditInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scan_version",
+        "scanned_at",
+        "status",
+        "warnings_count"
+      ],
+      "properties": {
+        "scan_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "scanned_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "passed_with_warnings"
+          ]
+        },
+        "warnings_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allowlisted_rules": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^SEC-[DW]\\d{3}$"
+          }
+        }
+      }
+    },
+    "PluginEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin_id",
+        "app_id",
+        "type",
+        "name",
+        "author",
+        "license",
+        "repo_url",
+        "upstream",
+        "category",
+        "version",
+        "download",
+        "min_csp_version",
+        "install_path",
+        "description_zh",
+        "updated_at"
+      ],
+      "properties": {
+        "plugin_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$",
+          "description": "Globally unique lowercase identifier in OpenShelf index."
+        },
+        "app_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+          "description": "Exact target folder name under apps/lua/<app_id>/ and main script <app_id>.lua."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "lua_app"
+          ],
+          "description": "Package type. Phase 1 only supports 'lua_app'; Phase 2 may extend this enum (e.g. 'ppfilter')."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Original display name of the app."
+        },
+        "name_zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Optional localized Chinese display name."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Original author attribution (mandatory for open-source compliance)."
+        },
+        "license": {
+          "$ref": "#/$defs/SpdxOpenSourceLicense"
+        },
+        "license_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Optional HTTPS link to the upstream LICENSE file."
+        },
+        "repo_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Canonical HTTPS URL to the upstream open-source repository (mandatory)."
+        },
+        "upstream": {
+          "$ref": "#/$defs/UpstreamInfo"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "hud",
+            "telemetry",
+            "map",
+            "radar",
+            "camera",
+            "utility",
+            "audio",
+            "physics",
+            "multiplayer",
+            "vr",
+            "visual",
+            "other"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?(-[0-9A-Za-z.-]+)?$",
+          "description": "Normalized release version compatible with CSP string.versionCompare (SemVer preferred)."
+        },
+        "download": {
+          "$ref": "#/$defs/DownloadInfo"
+        },
+        "min_csp_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "Minimum required CSP version string (v1 baseline: 0.3.1)."
+        },
+        "min_csp_build": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional minimum CSP numeric build code (ac.getPatchVersionCode(), e.g. 4302)."
+        },
+        "install_path": {
+          "type": "string",
+          "pattern": "^apps/lua/[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+          "description": "Relative target installation path under AC root. Must equal 'apps/lua/' + app_id."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Optional original-language summary."
+        },
+        "description_zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Localized Chinese summary displayed in the in-game store."
+        },
+        "preview": {
+          "$ref": "#/$defs/PreviewInfo"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC timestamp of the indexed plugin release."
+        },
+        "security": {
+          "$ref": "#/$defs/SecurityAuditInfo"
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "deprecated_reason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "extensions": {
+          "type": "object",
+          "description": "Reserved per-plugin extension slot for future capabilities."
+        }
+      }
+    }
+  }
+}
