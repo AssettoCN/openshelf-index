@@ -1,0 +1,75 @@
+{
+  "$meta": {
+    "schemaVersion": "1.0.0",
+    "generatedAt": "2026-12-07T12:33:07Z",
+    "indexRevision": 1796646787476,
+    "minClientVersion": "0.1.0",
+    "minCspVersion": "0.3.1",
+    "minCspBuild": 4302,
+    "name": "OpenShelf Fixture Index",
+    "repository": "https://github.com/Undefined-Studio/openshelf-index",
+    "mirrorsUrl": "https://index.example.invalid/mirrors.json",
+    "mirrorsVersion": "2026.12.07.1796646787476",
+    "selfUpdate": {
+      "plugin_id": "openshelf",
+      "app_id": "openshelf",
+      "version": "0.0.0",
+      "min_csp_version": "0.3.1",
+      "min_csp_build": 4302,
+      "released_at": "2026-01-01T00:00:00Z",
+      "critical": false,
+      "download": {
+        "filename": "openshelf-0.0.0.zip",
+        "url": "https://updates.example.invalid/openshelf-0.0.0.zip",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "size": 1
+      }
+    }
+  },
+  "plugins": [
+    {
+      "plugin_id": "fixture_hud",
+      "app_id": "FixtureHUD",
+      "name": "Fixture HUD",
+      "name_zh": "测试仪表",
+      "description_zh": "用于离线验证索引、扫描和打包的测试应用。",
+      "author": "OpenShelf fixture",
+      "license": "MIT",
+      "category": "hud",
+      "preview": {
+        "screenshots": [
+          "https://preview.example.invalid/fixture.png"
+        ]
+      },
+      "type": "lua_app",
+      "repo_url": "https://github.com/fixture-author/fixture-hud",
+      "version": "1.2.3",
+      "upstream": {
+        "provider": "github",
+        "owner": "fixture-author",
+        "repo": "fixture-hud",
+        "release_tag": "v1.2.3",
+        "release_url": "https://github.com/fixture-author/fixture-hud/releases/tag/v1.2.3",
+        "asset_name": "fixture-hud-1.2.3.zip",
+        "commit_sha": "1111111111111111111111111111111111111111"
+      },
+      "download": {
+        "filename": "fixture_hud-1.2.3.zip",
+        "size": 1349,
+        "sha256": "4090bf48601e2ace931a7f00d3f327db3ab2435e12b08d44f68d8132e97eb1cc",
+        "url": "https://packages.example.invalid/releases/download/fixture_hud-v1.2.3/fixture_hud-1.2.3.zip"
+      },
+      "min_csp_version": "0.3.1",
+      "min_csp_build": 4302,
+      "install_path": "apps/lua/FixtureHUD",
+      "updated_at": "2026-01-01T00:00:00Z",
+      "security": {
+        "scan_version": "1.0.0",
+        "scanned_at": "2026-12-07T12:33:05Z",
+        "status": "passed_with_warnings",
+        "warnings_count": 1,
+        "allowlisted_rules": []
+      }
+    }
+  ]
+}
