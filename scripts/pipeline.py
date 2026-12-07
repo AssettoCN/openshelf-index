@@ -200,24 +200,27 @@ def package(work):
 
 def _mirrors(base, now, revision):
     config = read_json(ROOT / "config/mirrors.json")
+    index_sources = []
     sources = []
     if base == f"{RAW_BASE}/main":
+        index_sources.extend(config.get("index_sources", []))
         sources.extend([
             ("jsdelivr_index", "jsDelivr CDN (Index)", f"https://cdn.jsdelivr.net/gh/{REPOSITORY}@main", 10),
             ("fastly_jsdelivr_index", "Fastly jsDelivr CDN (Index)",
              f"https://fastly.jsdelivr.net/gh/{REPOSITORY}@main", 20),
         ])
     sources.append(("github_raw_direct_index", "GitHub Raw Direct (Index)", base, 900))
+    index_sources.extend({
+        "id": source_id, "name": name, "url": url + "/index.json",
+        "priority": priority, "enabled": True, "region": "global",
+    } for source_id, name, url, priority in sources)
     return {
         "$meta": {
             "schemaVersion": SCHEMA_VERSION, "version": f"{now:%Y.%m.%d}.{revision}",
             "generatedAt": timestamp(now), "ttlSeconds": config["ttlSeconds"],
             "selfUrls": [url + "/mirrors.json" for _, _, url, _ in sources],
         },
-        "index_sources": [{
-            "id": source_id, "name": name, "url": url + "/index.json",
-            "priority": priority, "enabled": True, "region": "global",
-        } for source_id, name, url, priority in sources],
+        "index_sources": index_sources,
         "mirrors": config["mirrors"],
         "fallback_policy": config["fallback_policy"],
     }

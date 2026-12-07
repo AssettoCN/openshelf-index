@@ -1,8 +1,8 @@
 {
   "$meta": {
     "schemaVersion": "1.0.0",
-    "version": "2026.12.07.1796654071284",
-    "generatedAt": "2026-12-07T14:34:31Z",
+    "version": "2026.12.07.1796655124528",
+    "generatedAt": "2026-12-07T14:52:04Z",
     "ttlSeconds": 21600,
     "selfUrls": [
       "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
@@ -11,6 +11,22 @@
     ]
   },
   "index_sources": [
+    {
+      "id": "ghfast_index_cn",
+      "name": "GHFast Proxy (Index)",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+      "priority": 5,
+      "region": "cn",
+      "enabled": true
+    },
+    {
+      "id": "gh_proxy_com_index_cn",
+      "name": "GH-Proxy.com (Index)",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+      "priority": 6,
+      "region": "cn",
+      "enabled": true
+    },
     {
       "id": "jsdelivr_index",
       "name": "jsDelivr CDN (Index)",

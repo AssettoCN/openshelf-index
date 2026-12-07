@@ -1,5 +1,23 @@
 {
   "ttlSeconds": 21600,
+  "index_sources": [
+    {
+      "id": "ghfast_index_cn",
+      "name": "GHFast Proxy (Index)",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+      "priority": 5,
+      "region": "cn",
+      "enabled": true
+    },
+    {
+      "id": "gh_proxy_com_index_cn",
+      "name": "GH-Proxy.com (Index)",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+      "priority": 6,
+      "region": "cn",
+      "enabled": true
+    }
+  ],
   "mirrors": [
     {
       "id": "ghfast_cn",
