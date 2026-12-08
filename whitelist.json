@@ -96,5 +96,73 @@
     "preview": {
       "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/TimeShift/icon.png"
     }
+  },
+  {
+    "plugin_id": "csp_ai_spline_editor",
+    "app_id": "AISplineEditor",
+    "repo": "ac-custom-shaders-patch/app-csp-defaults",
+    "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+    "upstream": {"commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561"},
+    "version": "0.2",
+    "name": "AI Spline Editor",
+    "name_zh": "AI 行车线编辑器",
+    "description_zh": "在赛道上用鼠标拖动控制点，编辑 AI 车辆的行驶路线。",
+    "author": "x4fab",
+    "license": "MIT",
+    "category": "utility",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/AISplineEditor/icon.png"
+    }
+  },
+  {
+    "plugin_id": "csp_dynamic_return",
+    "app_id": "DynamicReturn",
+    "repo": "ac-custom-shaders-patch/app-csp-defaults",
+    "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+    "upstream": {"commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561"},
+    "version": "0.8.1",
+    "name": "Dynamic Return",
+    "name_zh": "赛道分段练习",
+    "description_zh": "设置起点和终点，反复练习指定的赛道区段。",
+    "author": "x4fab",
+    "license": "MIT",
+    "category": "utility",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/DynamicReturn/icon.png"
+    }
+  },
+  {
+    "plugin_id": "csp_internet_radio",
+    "app_id": "InternetRadio",
+    "repo": "ac-custom-shaders-patch/app-csp-defaults",
+    "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+    "upstream": {"commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561"},
+    "version": "1.0.5",
+    "name": "Internet Radio",
+    "name_zh": "网络电台",
+    "description_zh": "在游戏中收听网络电台，也可为 Android Auto 添加电台。",
+    "author": "x4fab",
+    "license": "MIT",
+    "category": "audio",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/InternetRadio/icon.png"
+    }
+  },
+  {
+    "plugin_id": "csp_track_coordinates_helper",
+    "app_id": "TrackCoordinatesHelper",
+    "repo": "ac-custom-shaders-patch/app-csp-defaults",
+    "repo_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults",
+    "upstream": {"commit_sha": "7b9a279919ecc44cf0903dbb30547c53d03a2561"},
+    "version": "0.9.0",
+    "name": "Track Coordinates",
+    "name_zh": "赛道地理坐标助手",
+    "description_zh": "借助 Google 地图，为正在制作的赛道配置地理坐标、朝向和时区。",
+    "author": "x4fab",
+    "license": "MIT",
+    "category": "map",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/TrackCoordinatesHelper/icon.png"
+    }
   }
 ]
