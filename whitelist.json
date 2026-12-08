@@ -41,7 +41,10 @@
     "description_zh": "以俯视图显示周围车辆，帮助判断并排行车时的相对位置。",
     "author": "x4fab",
     "license": "MIT",
-    "category": "radar"
+    "category": "radar",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/Radar/icon.png"
+    }
   },
   {
     "plugin_id": "csp_flashlight",
@@ -55,7 +58,10 @@
     "description_zh": "在相机前方添加照明，方便检查和调试赛道。",
     "author": "x4fab",
     "license": "MIT",
-    "category": "visual"
+    "category": "visual",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/Flashlight/icon.png"
+    }
   },
   {
     "plugin_id": "csp_car_mirrors",
@@ -69,7 +75,10 @@
     "description_zh": "调节车内和车外后视镜，也可为自制车辆准备默认设置。",
     "author": "x4fab",
     "license": "MIT",
-    "category": "utility"
+    "category": "utility",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/CarMirrorsConfigurator/icon.png"
+    }
   },
   {
     "plugin_id": "csp_time_shift",
@@ -83,6 +92,9 @@
     "description_zh": "在离线练习中回到较早时刻，反复练习同一段赛道。",
     "author": "x4fab",
     "license": "MIT",
-    "category": "utility"
+    "category": "utility",
+    "preview": {
+      "icon": "https://raw.githubusercontent.com/ac-custom-shaders-patch/app-csp-defaults/7b9a279919ecc44cf0903dbb30547c53d03a2561/TimeShift/icon.png"
+    }
   }
 ]
