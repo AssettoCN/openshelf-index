@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openshelf.ac/schemas/v1/index.schema.json",
   "title": "OpenShelf Plugin Index",
-  "description": "Static plugin registry index consumed by the OpenShelf in-game CSP Lua store client and produced by GitHub Actions (M2).",
+  "description": "Static registry of open-source CSP Lua apps with upstream ZIP downloads.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,8 +25,8 @@
       "properties": {
         "schemaVersion": {
           "type": "string",
-          "pattern": "^1\\.\\d+\\.\\d+$",
-          "description": "Contract schema version (SemVer). Major version 1 covers v1 Lua-app-only contracts."
+          "const": "1.1.0",
+          "description": "Index contract for upstream ZIP download descriptors."
         },
         "generatedAt": {
           "type": "string",
@@ -130,52 +130,83 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "mode",
         "url",
-        "sha256",
-        "size",
-        "filename"
+        "extract_subpath",
+        "hash_type",
+        "hash"
       ],
       "properties": {
+        "mode": {
+          "enum": [
+            "release_zip",
+            "archive_zip"
+          ]
+        },
         "url": {
           "type": "string",
           "format": "uri",
-          "pattern": "^https://",
-          "description": "Canonical HTTPS URL to the normalized release ZIP asset (must not point to api.github.com)."
+          "description": "Exact upstream GitHub release asset or full-commit archive ZIP URL."
         },
-        "mirrors": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uri",
-            "pattern": "^https://"
-          },
-          "uniqueItems": true,
-          "description": "Optional per-package mirror URLs supplementing global mirrors.json templates."
-        },
-        "sha256": {
+        "extract_subpath": {
           "type": "string",
+          "maxLength": 200,
+          "pattern": "^(?:\\.|[^/\\\\\\\\<>:\"|?*\\u0000-\\u001F\\u007F-\\u009F]*[^/\\\\\\\\<>:\"|?* .\\u0000-\\u001F\\u007F-\\u009F](?:/[^/\\\\\\\\<>:\"|?*\\u0000-\\u001F\\u007F-\\u009F]*[^/\\\\\\\\<>:\"|?* .\\u0000-\\u001F\\u007F-\\u009F])*)(?![\\s\\S])",
+          "description": "Selected app path. For GitHub archives, relative to the repository wrapper. A period means the ZIP root for a release ZIP."
+        },
+        "hash_type": {
+          "enum": [
+            "whole_sha256",
+            "content_sha256"
+          ]
+        },
+        "hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
           "pattern": "^[0-9a-f]{64}$",
-          "description": "Lowercase hexadecimal SHA-256 checksum of the ZIP package."
+          "description": "Lowercase hexadecimal SHA-256."
         },
         "size": {
           "type": "integer",
           "minimum": 1,
           "maximum": 104857600,
-          "description": "Exact byte size of the ZIP package (max 100 MiB)."
-        },
-        "filename": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}-[0-9A-Za-z._-]+\\.zip$",
-          "description": "Standardized ZIP filename following <plugin_id>-<version>.zip."
-        },
-        "direct_url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "uri",
-          "pattern": "^https://",
-          "description": "Reserved field for future direct CDN/object-storage URL (e.g. R2/COS). Null or omitted in v1."
+          "description": "Exact ZIP byte size. Required for a release ZIP and omitted by the generator for an archive ZIP."
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "archive_zip"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "url": {
+            "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/archive/[0-9a-f]{40}\\.zip$"
+          },
+          "extract_subpath": {
+            "not": {
+              "const": "."
+            }
+          },
+          "hash_type": {
+            "const": "content_sha256"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "size"
+        ],
+        "properties": {
+          "url": {
+            "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/releases/download/[^/?#]+/[^/?#]+\\.[zZ][iI][pP]$"
+          },
+          "hash_type": {
+            "const": "whole_sha256"
+          }
         }
       }
     },
@@ -231,7 +262,7 @@
           "pattern": "^https://"
         },
         "download": {
-          "$ref": "#/$defs/DownloadInfo"
+          "$ref": "#/$defs/SelfUpdateDownloadInfo"
         }
       }
     },
@@ -243,17 +274,13 @@
         "owner",
         "repo",
         "release_tag",
-        "release_url"
+        "release_url",
+        "commit_sha"
       ],
       "properties": {
         "provider": {
           "type": "string",
-          "enum": [
-            "github",
-            "gitlab",
-            "codeberg",
-            "other"
-          ]
+          "const": "github"
         },
         "owner": {
           "type": "string",
@@ -282,7 +309,9 @@
         },
         "commit_sha": {
           "type": "string",
-          "pattern": "^[0-9a-f]{40}$"
+          "pattern": "^[0-9a-f]{40}$",
+          "minLength": 40,
+          "maxLength": 40
         }
       }
     },
@@ -506,6 +535,90 @@
         "extensions": {
           "type": "object",
           "description": "Reserved per-plugin extension slot for future capabilities."
+        }
+      },
+      "if": {
+        "properties": {
+          "download": {
+            "properties": {
+              "mode": {
+                "const": "release_zip"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "upstream": {
+            "required": [
+              "asset_name"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "upstream": {
+            "not": {
+              "required": [
+                "asset_name"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "SelfUpdateDownloadInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "sha256",
+        "size",
+        "filename"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Canonical HTTPS URL to the normalized release ZIP asset (must not point to api.github.com)."
+        },
+        "mirrors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "uniqueItems": true,
+          "description": "Optional per-package mirror URLs supplementing global mirrors.json templates."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hexadecimal SHA-256 checksum of the ZIP package."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 104857600,
+          "description": "Exact byte size of the ZIP package (max 100 MiB)."
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}-[0-9A-Za-z._-]+\\.zip$",
+          "description": "Standardized ZIP filename following <plugin_id>-<version>.zip."
+        },
+        "direct_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Reserved field for future direct CDN/object-storage URL (e.g. R2/COS). Null or omitted in v1."
         }
       }
     }

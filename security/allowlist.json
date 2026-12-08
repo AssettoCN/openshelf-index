@@ -1,4 +1,15 @@
 {
   "schemaVersion": "1.0.0",
-  "entries": []
+  "entries": [
+    {
+      "plugin_id": "csp_car_mirrors",
+      "rule_id": "SEC-W002",
+      "file": "CarMirrorsConfigurator.lua",
+      "file_sha256": "1ec1edbac7784ca54863aa0a5be544c17f987eb46d08e2c6cabe5e7de644cf8c",
+      "reason": "原作者 CarMirrorsConfigurator 对 os.openURL 的合法用途/测试用例",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T03:39:00Z",
+      "expires_at": "2027-12-08T03:39:00Z"
+    }
+  ]
 }

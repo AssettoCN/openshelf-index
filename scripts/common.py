@@ -3,7 +3,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -13,6 +13,7 @@ REPOSITORY = "AssettoCN/openshelf-index"
 CSP_VERSION = "0.3.1"
 CSP_BUILD = 4302
 SCHEMA_VERSION = "1.0.0"
+INDEX_SCHEMA_VERSION = "1.1.0"
 MAX_SIZE = 100 * 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{1,63}")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+")
@@ -46,6 +47,16 @@ def timestamp(value):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def archive_url(repo, commit):
+    return f"https://github.com/{repo}/archive/{commit}.zip"
+
+
+def release_asset_url(repo, tag, name):
+    if "/" in name or "\\" in name or not name.lower().endswith(".zip"):
+        raise PipelineError("invalid release ZIP asset name")
+    return f"https://github.com/{repo}/releases/download/{quote(tag, safe='')}/{quote(name, safe='')}"
 
 
 def validate_document(name, value):
@@ -86,8 +97,6 @@ def validate_documents(index, mirrors):
         if (entry.get("min_csp_version"), entry.get("min_csp_build")) != (CSP_VERSION, CSP_BUILD):
             raise PipelineError(f"{entry['plugin_id']}: invalid CSP baseline")
         download = entry["download"]
-        if download["filename"] != f"{entry['plugin_id']}-{entry['version']}.zip":
-            raise PipelineError(f"{entry['plugin_id']}: download filename mismatch")
         for url in [download["url"], *download.get("mirrors", [])]:
             validate_url(url)
         if download.get("direct_url"):
@@ -96,21 +105,31 @@ def validate_documents(index, mirrors):
             if entry["install_path"] != f"apps/lua/{entry['app_id']}":
                 raise PipelineError(f"{entry['plugin_id']}: inconsistent install_path")
             upstream = entry["upstream"]
-            if entry["repo_url"] != f"https://github.com/{upstream['owner']}/{upstream['repo']}":
+            repo = f"{upstream['owner']}/{upstream['repo']}"
+            if (not REPO.fullmatch(repo) or upstream["repo"] in (".", "..")
+                    or repo.casefold() == REPOSITORY.casefold()
+                    or entry["repo_url"] != f"https://github.com/{repo}"):
                 raise PipelineError(f"{entry['plugin_id']}: inconsistent upstream provenance")
             tag = upstream["release_tag"]
-            if tag == upstream.get("commit_sha"):
-                expected_tree = f"{entry['repo_url']}/tree/{tag}/{entry['app_id']}"
-                if upstream["release_url"] != expected_tree:
+            commit = upstream["commit_sha"]
+            if download["mode"] == "archive_zip":
+                subpath = quote(download["extract_subpath"], safe="/")
+                expected_tree = f"{entry['repo_url']}/tree/{commit}/{subpath}"
+                if (tag != commit or upstream["release_url"] != expected_tree
+                        or download["url"] != archive_url(repo, commit)):
                     raise PipelineError(f"{entry['plugin_id']}: inconsistent source tree provenance")
-            elif tag.removeprefix("v") != entry["version"]:
-                raise PipelineError(f"{entry['plugin_id']}: inconsistent release version")
+            elif (tag.removeprefix("v") != entry["version"]
+                  or upstream["release_url"] != f"{entry['repo_url']}/releases/tag/{quote(tag, safe='')}"
+                  or download["url"] != release_asset_url(repo, tag, upstream["asset_name"])):
+                raise PipelineError(f"{entry['plugin_id']}: inconsistent release provenance")
             preview = entry.get("preview", {})
             for url in [entry["repo_url"], upstream["release_url"], *preview.get("screenshots", [])]:
                 validate_url(url)
             for optional in (entry.get("license_url"), preview.get("icon")):
                 if optional:
                     validate_url(optional)
+        elif download["filename"] != f"{entry['plugin_id']}-{entry['version']}.zip":
+            raise PipelineError(f"{entry['plugin_id']}: download filename mismatch")
     for url in [meta["repository"], *mirror_meta["selfUrls"],
                 *(entry["url"] for entry in mirrors["index_sources"])]:
         validate_url(url)

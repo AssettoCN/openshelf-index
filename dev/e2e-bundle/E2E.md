@@ -26,7 +26,7 @@ curl.exe -fsSI http://127.0.0.1:8765/fixture_hud-1.2.3.zip
 3. 勾选 **自定义前缀也应用于 index.json 索引拉取**、**仅使用自定义镜像** 和 **允许本机 HTTP 代理**。点击 **保存镜像设置**。
 4. 点击 **测试当前镜像**，确认连通成功，终端出现索引请求的 `200`。回到 **发现商店**，点击 **刷新**，然后确认界面没有显示「离线缓存模式」。
 
-这些设置由 `apps/lua/openshelf/openshelf.lua` 的 `ac.storage` 持久化，对应 `customMirrorPrefix`、`applyCustomToIndex`、`customMirrorOnly` 和 `allowLocalHttp`。M3 的 `lib/mirrors.lua` 用该前缀重写索引和下载地址，`serve.py` 将这些请求映射到已打包的文件。索引中的规范下载地址保持 HTTPS，以满足 `index.schema.json`。M3 的后台镜像更新可能先尝试内置的 `mirrors.json` 源，索引和种子 ZIP 仍由本地服务提供。
+这些设置由 `apps/lua/openshelf/openshelf.lua` 的 `ac.storage` 持久化，对应 `customMirrorPrefix`、`applyCustomToIndex`、`customMirrorOnly` 和 `allowLocalHttp`。M3 的 `lib/mirrors.lua` 用该前缀重写索引和下载地址，`serve.py` 将这些请求映射到已打包的文件。这里使用 M3 支持的索引契约 `1.0.0`。M3 的后台镜像更新可能先尝试内置的 `mirrors.json` 源，索引和种子 ZIP 仍由本地服务提供。
 
 ## 3. 游戏内验收
 
@@ -49,20 +49,6 @@ curl.exe -fsSI http://127.0.0.1:8765/fixture_hud-1.2.3.zip
 
 验收后可在「设置与镜像」恢复先前的镜像设置并点 **保存镜像设置**，再按 `Ctrl+C` 停止服务。
 
-## 重新生成与校验
+## 联调物料
 
-随仓文件由现有 M2 离线 fixture 流水线生成。已有物料可直接启动。若需重建，从仓库根目录依次执行，每一步成功后再执行下一步。
-
-```powershell
-python -m pip install -r requirements.txt
-$work = Join-Path '.build' ('e2e-' + [guid]::NewGuid().ToString('N'))
-python scripts/pipeline.py --work $work fetch --fixture
-python scripts/pipeline.py --work $work security-scan
-python scripts/pipeline.py --work $work package
-python scripts/pipeline.py --work $work build-index
-python scripts/pipeline.py --work $work validate
-Copy-Item -Path "$work/dist/*" -Destination 'dev/e2e-bundle/'
-python scripts/pipeline.py validate --directory dev/e2e-bundle
-```
-
-扫描的 `SEC-W002` 是现有 fixture 对 `os.openURL` 的测试用例。窗口函数只显示文本，联调流程只调用窗口函数。可在上述工作目录的 `scan-report.json` 中查看该警告。
+随仓的测试应用 ZIP 和索引用于 M3 联调，可直接启动。本仓当前的 `build --fixture` 使用相同的测试应用源码验证 [索引契约 1.1.0](../../docs/contracts/index.md)。测试应用中的 `os.openURL` 用于覆盖扫描告警 `SEC-W002`，联调流程只调用显示文本的窗口函数。

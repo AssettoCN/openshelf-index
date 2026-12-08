@@ -218,7 +218,7 @@ def load_allowlist(path):
             raise PipelineError("invalid allowlist fields")
         rule = entry["rule_id"]
         if (not ID.fullmatch(entry["plugin_id"]) or not HEX256.fullmatch(entry["file_sha256"])
-                or not re.fullmatch(r"SEC-(?:D0(?:0[1-9]|1[01])|W00[1-8])", rule)
+                or not re.fullmatch(r"SEC-(?:D0(?:0[1-9]|1[01])|W00[1-8])|PACK-W001", rule)
                 or not re.fullmatch(r"@[A-Za-z0-9][A-Za-z0-9-]*", entry["approved_by"])
                 or "/".join(safe_parts(entry["file"])) != entry["file"]):
             raise PipelineError("invalid allowlist scope or audit metadata")
@@ -243,8 +243,7 @@ def audit_plugin(plugin_id, files, grants, now):
         for hit in scan_file(name, data):
             key = (plugin_id, hit["rule_id"], name, hit["file_sha256"])
             grant = grants.get(key)
-            hard_reject = hit["line"] is None and hit["severity"] == "DENY"
-            hit["allowlisted"] = bool(grant and grant[0] <= now < grant[1] and not hard_reject)
+            hit["allowlisted"] = bool(hit["severity"] == "WARN" and grant and grant[0] <= now < grant[1])
             findings.append(hit)
     return findings
     ("SEC-D009", r"\bstring\s*\.\s*char\s*\((?:\s*(?:0x[0-9a-fA-F]+|\d+)\s*,){7,}",

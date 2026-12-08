@@ -40,12 +40,7 @@ jobs:
           python-version: '3.12'
           cache: pip
       - name: Install dependencies
-        run: |
-          if ! ldconfig -p | grep -F 'libarchive.so' > /dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends libarchive13t64
-          fi
-          python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt
       - name: Choose build mode
         id: mode
         env:
@@ -67,25 +62,19 @@ jobs:
           fi
           echo "source=$source" >> "$GITHUB_OUTPUT"
       - name: Test offline
-        run: python -m unittest discover -s tests -v
-      - name: Fetch and normalize fixture
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/pipeline.py validate --directory .
+          test ! -e packages
+      - name: Scan fixture and build metadata
         if: steps.mode.outputs.source == 'fixture'
-        run: python scripts/pipeline.py --work "$WORK" fetch --fixture
-      - name: Fetch and normalize upstream apps
+        run: python scripts/pipeline.py --work "$WORK" build --fixture
+      - name: Scan upstream ZIPs and build metadata
         if: steps.mode.outputs.source == 'upstream'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/pipeline.py --work "$WORK" fetch
-      - name: Scan staged files
-        run: python scripts/pipeline.py --work "$WORK" security-scan
-      - name: Package and hash ZIPs
-        run: python scripts/pipeline.py --work "$WORK" package
-      - name: Generate and validate index and mirrors
-        env:
           CANDIDATE: ${{ steps.mode.outputs.candidate }}
-        run: |
-          python scripts/pipeline.py --work "$WORK" build-index --ref "${CANDIDATE:-main}"
-          python scripts/pipeline.py --work "$WORK" validate
+        run: python scripts/pipeline.py --work "$WORK" build --ref "${CANDIDATE:-main}"
       - name: Record scan summary
         id: summary
         if: ${{ !cancelled() }}
@@ -110,11 +99,13 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
-      - name: Upload dry-run index and packages
+      - name: Upload candidate metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: openshelf-candidate-${{ steps.mode.outputs.source }}
-          path: .build/ci/dist/
+          path: |
+            .build/ci/dist/index.json
+            .build/ci/dist/mirrors.json
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

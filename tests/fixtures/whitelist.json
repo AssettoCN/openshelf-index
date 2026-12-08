@@ -5,12 +5,10 @@
     "repo": "fixture-author/fixture-hud",
     "name": "Fixture HUD",
     "name_zh": "测试仪表",
-    "description_zh": "用于离线验证索引、扫描和打包的测试应用。",
+    "description_zh": "用于离线验证索引与扫描的测试应用。",
     "author": "OpenShelf fixture",
     "license": "MIT",
     "category": "hud",
-    "preview": {"screenshots": ["https://preview.example.invalid/fixture.png"]},
-    "source_app_id": "OldHUD",
-    "sync_manifest_version": true
+    "preview": {"screenshots": ["https://preview.example.invalid/fixture.png"]}
   }
 ]
