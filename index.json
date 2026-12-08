@@ -1,15 +1,15 @@
 {
   "$meta": {
     "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-08T04:58:33Z",
-    "indexRevision": 1796705913492,
+    "generatedAt": "2026-12-08T05:14:40Z",
+    "indexRevision": 1796706880080,
     "minClientVersion": "0.2.0",
     "minCspVersion": "0.3.1",
     "minCspBuild": 4302,
     "name": "OpenShelf Official Index",
     "repository": "https://github.com/AssettoCN/openshelf-index",
     "mirrorsUrl": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
-    "mirrorsVersion": "2026.12.08.1796705913492"
+    "mirrorsVersion": "2026.12.08.1796706880080"
   },
   "plugins": [
     {
@@ -48,10 +48,13 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
-        "status": "passed_with_warnings",
-        "warnings_count": 7,
-        "allowlisted_rules": []
+        "scanned_at": "2026-12-08T05:14:40Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": [
+          "SEC-W003",
+          "SEC-W007"
+        ]
       },
       "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
     },
@@ -91,7 +94,7 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
+        "scanned_at": "2026-12-08T05:14:40Z",
         "status": "passed",
         "warnings_count": 0,
         "allowlisted_rules": [
@@ -136,10 +139,12 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
-        "status": "passed_with_warnings",
-        "warnings_count": 2,
-        "allowlisted_rules": []
+        "scanned_at": "2026-12-08T05:14:40Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": [
+          "SEC-W003"
+        ]
       },
       "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
     },
@@ -179,7 +184,7 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
+        "scanned_at": "2026-12-08T05:14:40Z",
         "status": "passed",
         "warnings_count": 0,
         "allowlisted_rules": []
@@ -222,10 +227,13 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
-        "status": "passed_with_warnings",
-        "warnings_count": 4,
-        "allowlisted_rules": []
+        "scanned_at": "2026-12-08T05:14:40Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": [
+          "SEC-W002",
+          "SEC-W004"
+        ]
       },
       "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
     },
@@ -265,7 +273,7 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
+        "scanned_at": "2026-12-08T05:14:40Z",
         "status": "passed",
         "warnings_count": 0,
         "allowlisted_rules": []
@@ -308,7 +316,7 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
+        "scanned_at": "2026-12-08T05:14:40Z",
         "status": "passed",
         "warnings_count": 0,
         "allowlisted_rules": []
@@ -351,10 +359,12 @@
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
-        "scanned_at": "2026-12-08T04:58:33Z",
-        "status": "passed_with_warnings",
-        "warnings_count": 1,
-        "allowlisted_rules": []
+        "scanned_at": "2026-12-08T05:14:40Z",
+        "status": "passed",
+        "warnings_count": 0,
+        "allowlisted_rules": [
+          "SEC-W001"
+        ]
       },
       "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
     }
