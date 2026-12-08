@@ -10,6 +10,66 @@
       "approved_by": "@Ereebay",
       "approved_at": "2026-12-08T03:39:00Z",
       "expires_at": "2027-12-08T03:39:00Z"
+    },
+    {
+      "plugin_id": "csp_ai_spline_editor",
+      "rule_id": "SEC-W003",
+      "file": "AISplineEditor.lua",
+      "file_sha256": "f556227104683b85b8985f9f90a82d80fc4804094cedb96847187ba72a518420",
+      "reason": "官方 MIT 应用保存当前赛道的 AI 行车线时，在目标文件旁创建备份，并使用临时备份恢复被替换的行车线。",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T05:13:50Z",
+      "expires_at": "2027-12-08T05:13:50Z"
+    },
+    {
+      "plugin_id": "csp_ai_spline_editor",
+      "rule_id": "SEC-W007",
+      "file": "AISpline.lua",
+      "file_sha256": "3ea93d5baf22447dae8199a8c72a5c32f37c78043c1276e228738d1440c877cb",
+      "reason": "官方 MIT 应用在增加行车线点位时，用 ffi.new 分配 CSP 定义的行车线点和附加数据结构。",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T05:13:50Z",
+      "expires_at": "2027-12-08T05:13:50Z"
+    },
+    {
+      "plugin_id": "csp_dynamic_return",
+      "rule_id": "SEC-W003",
+      "file": "SectorRecord.lua",
+      "file_sha256": "bb1a8cab7d20cc5f2ecdb2572ba8967f16813ae450b7c48e6bda93f0d4245561",
+      "reason": "官方 MIT 应用在自己的脚本配置目录中按赛道和车辆保存分段练习记录，按需创建目录并异步写入记录。",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T05:13:50Z",
+      "expires_at": "2027-12-08T05:13:50Z"
+    },
+    {
+      "plugin_id": "csp_internet_radio",
+      "rule_id": "SEC-W002",
+      "file": "InternetRadio.lua",
+      "file_sha256": "368179d6658cf2663b06c9018e7ff419ae643164ad2dc03d56f9b2222c8f9979",
+      "reason": "官方 MIT 应用在用户点击界面链接时打开电台详情、节目元数据或电台目录页面。",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T05:13:50Z",
+      "expires_at": "2027-12-08T05:13:50Z"
+    },
+    {
+      "plugin_id": "csp_internet_radio",
+      "rule_id": "SEC-W004",
+      "file": "InternetRadio.lua",
+      "file_sha256": "368179d6658cf2663b06c9018e7ff419ae643164ad2dc03d56f9b2222c8f9979",
+      "reason": "官方 MIT 应用在关闭下次启动恢复播放且没有可见窗口时，调用 ac.unloadApp 卸载自身。",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T05:13:50Z",
+      "expires_at": "2027-12-08T05:13:50Z"
+    },
+    {
+      "plugin_id": "csp_track_coordinates_helper",
+      "rule_id": "SEC-W001",
+      "file": "TrackCoordinatesHelper.lua",
+      "file_sha256": "b97d66445e0986b073b89a04c17bfa31a5f23f2210b742666defe117a924eb1a",
+      "reason": "官方 MIT 应用通过 HTTPS 将所选赛道坐标发送给 timeapi.io，查询该位置的时区。",
+      "approved_by": "@Ereebay",
+      "approved_at": "2026-12-08T05:13:50Z",
+      "expires_at": "2027-12-08T05:13:50Z"
     }
   ]
 }

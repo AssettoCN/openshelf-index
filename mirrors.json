@@ -1,8 +1,8 @@
 {
   "$meta": {
     "schemaVersion": "1.0.0",
-    "version": "2026.12.08.1796705536289",
-    "generatedAt": "2026-12-08T04:52:16Z",
+    "version": "2026.12.08.1796706880080",
+    "generatedAt": "2026-12-08T05:14:40Z",
     "ttlSeconds": 21600,
     "selfUrls": [
       "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
