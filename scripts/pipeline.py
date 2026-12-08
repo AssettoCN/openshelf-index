@@ -1,6 +1,5 @@
 import argparse
 import html
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -11,69 +10,25 @@ from zipfile import BadZipFile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.archive import safe_parts, write_package
 from scripts.common import (
-    CSP_BUILD, CSP_VERSION, MAX_SIZE, REPOSITORY, ROOT, SCHEMA_VERSION, PipelineError,
+    CSP_BUILD, CSP_VERSION, INDEX_SCHEMA_VERSION, REPOSITORY, ROOT, SCHEMA_VERSION, PipelineError,
     read_json, sha256, timestamp, utc_now, validate_documents, write_json,
 )
-from scripts.fetch import fetch
+from scripts.fetch import fetch_apps
 from scripts.security_scan import SCAN_VERSION, audit_plugin, load_allowlist
 
 ALLOWLIST = ROOT / "security/allowlist.json"
-MIN_CLIENT = "0.1.0"
+MIN_CLIENT = "0.2.0"
 RAW_BASE = f"https://raw.githubusercontent.com/{REPOSITORY}"
+BUILD_ERRORS = (PipelineError, OSError, ValueError, BadZipFile, KeyError, TypeError, RuntimeError)
 
 
-def _file_hash(path):
-    return sha256(path.read_bytes())
-
-
-def _snapshot(work):
-    path = work / "inputs/fetch.json"
-    if not path.is_file():
-        raise PipelineError("run fetch successfully first")
-    return read_json(path), _file_hash(path)
-
-
-def _collect(work, app_id):
-    staging = work / "staging"
-    root = staging / "apps" / "lua" / app_id
-    for path in (root, *root.parents):
-        if path.is_symlink() or path.is_junction():
-            raise PipelineError(f"link in staging path: {path}")
-        if path == staging:
-            break
-    if not root.is_dir():
-        raise PipelineError(f"missing staging directory for {app_id}")
-    files = {}
-    total = 0
-    seen = set()
-    for path in root.rglob("*"):
-        name = path.relative_to(root).as_posix()
-        safe_parts(f"apps/lua/{app_id}/{name}")
-        if path.is_symlink() or path.is_junction() or name.casefold() in seen:
-            raise PipelineError(f"link or case collision in staging: {name}")
-        seen.add(name.casefold())
-        if path.is_dir():
-            continue
-        if not path.is_file() or path.stat().st_nlink > 1:
-            raise PipelineError(f"non-regular file in staging: {name}")
-        size = path.stat().st_size
-        total += size
-        if total > MAX_SIZE or len(files) >= 2000:
-            raise PipelineError("staging files exceed the archive limits")
-        with path.open("rb") as stream:
-            data = stream.read(size + 1)
-        if len(data) != size:
-            raise PipelineError(f"staging file changed while reading: {name}")
-        files[name] = data
-    if not {"manifest.ini", f"{app_id}.lua"} <= files.keys():
-        raise PipelineError(f"{app_id}: staging is missing the manifest or entrypoint")
-    return files
-
-
-def _file_hashes(files):
-    return {name: sha256(data) for name, data in sorted(files.items())}
+def content_sha256(files):
+    rows = [
+        name.encode("utf-8") + b"\t" + sha256(files[name]).encode("ascii") + b"\n"
+        for name in sorted(files, key=lambda path: path.encode("utf-8"))
+    ]
+    return sha256(b"".join(rows))
 
 
 def _write_scan_summary(path, report):
@@ -95,107 +50,9 @@ def _write_scan_summary(path, report):
             filename = html.escape(hit["file"])
             lines.append(f"- **{hit['severity']} {hit['rule_id']}** <code>{filename}</code>{position}{grant}"
                          f" · {hit['message']}")
-            if hit["context"]:
-                context = re.sub("[\u202A-\u202E\u2066-\u2069\u200B-\u200F\uFEFF]",
-                                 lambda match: f"\\u{ord(match[0]):04x}", hit["context"])
-                lines.append(f"  <pre>{html.escape(context)}</pre>")
+    if report["allowlist_candidates"]:
+        lines.extend(("", "The scan report contains file-hash-bound WARN entries for allowlist review."))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-
-
-def scan(work):
-    work.mkdir(parents=True, exist_ok=True)
-    path = work / "scan-report.json"
-    path.unlink(missing_ok=True)
-    now = utc_now()
-    report = {"scan_version": SCAN_VERSION, "scanned_at": timestamp(now), "plugins": []}
-    try:
-        snapshot, report["snapshot_sha256"] = _snapshot(work)
-        report["allowlist_sha256"] = _file_hash(ALLOWLIST)
-        grants = load_allowlist(ALLOWLIST)
-        for plugin in snapshot["plugins"]:
-            config = plugin["config"]
-            files = _collect(work, config["app_id"])
-            pid = config["plugin_id"]
-            try:
-                findings = audit_plugin(pid, files, grants, now)
-            except UnicodeError as error:
-                raise PipelineError(f"{pid}: invalid UTF-8 in Lua source ({error})") from error
-            warnings = sum(hit["severity"] == "WARN" and not hit["allowlisted"] for hit in findings)
-            denies = sum(hit["severity"] == "DENY" and not hit["allowlisted"] for hit in findings)
-            report["plugins"].append({
-                "plugin_id": pid, "files": _file_hashes(files), "findings": findings,
-                "denies_count": denies, "warnings_count": warnings,
-                "allowlisted_rules": sorted({hit["rule_id"] for hit in findings if hit["allowlisted"]}),
-            })
-            for hit in findings:
-                print(f"{hit['severity']} {hit['rule_id']} {pid}/{hit['file']}:{hit['line']} "
-                      f"{hit['message']}" + (" (allowlisted)" if hit["allowlisted"] else ""))
-        denies = sum(app["denies_count"] for app in report["plugins"])
-        warnings = sum(app["warnings_count"] for app in report["plugins"])
-        report["status"] = "denied" if denies else "passed_with_warnings" if warnings else "passed"
-        print(f"Scan {report['status']}: {denies} denies, {warnings} warnings")
-        code = 2 if denies else 0
-    except (PipelineError, OSError, ValueError, KeyError, TypeError) as error:
-        report["status"] = "error"
-        report["error"] = str(error)
-        print(f"Scan error: {error}", file=sys.stderr)
-        code = 3
-    write_json(path, report)
-    _write_scan_summary(work / "scan-summary.md", report)
-    return code
-
-
-def _approved(work, snapshot, digest):
-    path = work / "scan-report.json"
-    if not path.is_file():
-        raise PipelineError("run security-scan successfully before packaging or building the index")
-    report = read_json(path)
-    if (report["status"] not in ("passed", "passed_with_warnings")
-            or report["snapshot_sha256"] != digest or report["scan_version"] != SCAN_VERSION
-            or report["allowlist_sha256"] != _file_hash(ALLOWLIST)):
-        raise PipelineError("scan failed or does not match current inputs")
-    by_id = {result["plugin_id"]: result for result in report["plugins"]}
-    if set(by_id) != {plugin["config"]["plugin_id"] for plugin in snapshot["plugins"]}:
-        raise PipelineError("scan results do not cover the fetched plugins")
-    if any(result["allowlisted_rules"] for result in by_id.values()):
-        grants = load_allowlist(ALLOWLIST)
-        now = utc_now()
-        for pid, result in by_id.items():
-            for hit in result["findings"]:
-                if hit["allowlisted"]:
-                    grant = grants.get((pid, hit["rule_id"], hit["file"], hit["file_sha256"]))
-                    if not grant or not grant[0] <= now < grant[1]:
-                        raise PipelineError(f"{pid}: scan allowlist grant expired; rerun security-scan")
-    return path, report, by_id
-
-
-def package(work):
-    metadata = work / "inputs/packages.json"
-    metadata.unlink(missing_ok=True)
-    snapshot, digest = _snapshot(work)
-    scan_path, _, audited = _approved(work, snapshot, digest)
-    packages = {}
-    with tempfile.TemporaryDirectory(dir=work) as temporary:
-        temp = Path(temporary)
-        for plugin in snapshot["plugins"]:
-            config, version = plugin["config"], plugin["version"]
-            pid = config["plugin_id"]
-            files = _collect(work, config["app_id"])
-            if _file_hashes(files) != audited[pid]["files"]:
-                raise PipelineError(f"{pid}: staging changed after scan")
-            filename = f"{pid}-{version}.zip"
-            path = temp / filename
-            write_package(path, config["app_id"], files)
-            digest = _file_hash(path)
-            path.with_suffix(".zip.sha256").write_text(f"{digest}  {filename}\n",
-                                                      encoding="ascii", newline="\n")
-            packages[pid] = {"filename": filename, "size": path.stat().st_size, "sha256": digest}
-            print(f"Packaged {filename} ({packages[pid]['size']} bytes): {digest}")
-        dist = work / "dist"
-        dist.mkdir(exist_ok=True)
-        for path in temp.iterdir():
-            path.replace(dist / path.name)
-        write_json(metadata, {"scan_sha256": _file_hash(scan_path), "plugins": packages})
 
 
 def _mirrors(base, now, revision):
@@ -239,114 +96,148 @@ def _self_update_placeholder():
     }
 
 
-def build_index(work, ref):
-    snapshot, digest = _snapshot(work)
-    scan_path, report, audited = _approved(work, snapshot, digest)
-    package_path = work / "inputs/packages.json"
-    if not package_path.is_file():
-        raise PipelineError("run package successfully before building the index")
-    packages = read_json(package_path)
-    if packages["scan_sha256"] != _file_hash(scan_path) or set(packages["plugins"]) != set(audited):
-        raise PipelineError("package results do not match the latest security scan")
-    dist = work / "dist"
-    fixture = snapshot["fixture"]
-    repo_url = f"https://github.com/{REPOSITORY}"
+def _plugin_entry(config, version, metadata, result, now):
+    owner, repo = config["repo"].split("/")
+    upstream = {"provider": "github", "owner": owner, "repo": repo,
+                "release_tag": metadata["tag"], "commit_sha": metadata["commit_sha"],
+                "release_url": metadata["release_url"]}
+    if "asset_name" in metadata:
+        upstream["asset_name"] = metadata["asset_name"]
+    entry = {key: config[key] for key in (
+        "plugin_id", "app_id", "name", "name_zh", "description_zh", "author", "license",
+        "category", "description", "tags", "preview",
+    ) if key in config}
+    entry.update({
+        "type": "lua_app", "repo_url": f"https://github.com/{config['repo']}", "version": version,
+        "upstream": upstream, "download": metadata["download"],
+        "min_csp_version": CSP_VERSION, "min_csp_build": CSP_BUILD,
+        "install_path": f"apps/lua/{config['app_id']}", "updated_at": metadata["published_at"],
+        "security": {
+            "scan_version": SCAN_VERSION, "scanned_at": timestamp(now),
+            "status": "passed_with_warnings" if result["warnings_count"] else "passed",
+            "warnings_count": result["warnings_count"], "allowlisted_rules": result["allowlisted_rules"],
+        },
+    })
+    if "license_url" in metadata:
+        entry["license_url"] = metadata["license_url"]
+    return entry
+
+
+def _index_and_mirrors(plugins, fixture, ref, now):
     index_base = ("https://index.example.invalid" if fixture else
                   f"{RAW_BASE}/{quote(ref, safe='')}")
-    download_base = "https://packages.example.invalid" if fixture else repo_url
-    now = utc_now()
     revision = int(now.timestamp() * 1000)
     mirrors = _mirrors(index_base, now, revision)
     index = {
         "$meta": {
-            "schemaVersion": SCHEMA_VERSION, "generatedAt": timestamp(now), "indexRevision": revision,
+            "schemaVersion": INDEX_SCHEMA_VERSION, "generatedAt": timestamp(now), "indexRevision": revision,
             "minClientVersion": MIN_CLIENT, "minCspVersion": CSP_VERSION, "minCspBuild": CSP_BUILD,
             "name": "OpenShelf Fixture Index" if fixture else "OpenShelf Official Index",
-            "repository": repo_url,
+            "repository": f"https://github.com/{REPOSITORY}",
             "mirrorsUrl": index_base + "/mirrors.json", "mirrorsVersion": mirrors["$meta"]["version"],
         },
-        "plugins": [],
+        "plugins": plugins,
     }
     if fixture:
         index["$meta"]["selfUpdate"] = _self_update_placeholder()
-    for plugin in snapshot["plugins"]:
-        config, release, version = (plugin[key] for key in ("config", "release", "version"))
-        pid = config["plugin_id"]
-        result = audited[pid]
-        download = packages["plugins"][pid]
-        path = dist / download["filename"]
-        if (path.stat().st_size != download["size"] or _file_hash(path) != download["sha256"]
-                or path.with_suffix(".zip.sha256").read_text(encoding="ascii") !=
-                f"{download['sha256']}  {path.name}\n"):
-            raise PipelineError(f"{pid}: ZIP or checksum changed after packaging")
-        owner, repo = config["repo"].split("/")
-        upstream_url = f"https://github.com/{owner}/{repo}"
-        upstream = {"provider": "github", "owner": owner, "repo": repo,
-                    "release_tag": release["tag"], "commit_sha": release["commit_sha"]}
-        if "source_url" in release:
-            upstream["release_url"] = release["source_url"]
-            package_url = f"{RAW_BASE}/main/packages/{download['sha256']}/{path.name}"
-        else:
-            upstream["release_url"] = f"{upstream_url}/releases/tag/{quote(release['tag'], safe='')}"
-            upstream["asset_name"] = release["asset_name"]
-            package_url = f"{download_base}/releases/download/{pid}-v{version}/{path.name}"
-        entry = {key: config[key] for key in (
-            "plugin_id", "app_id", "name", "name_zh", "description_zh", "author", "license",
-            "category", "description", "tags", "preview",
-        ) if key in config}
-        entry.update({
-            "type": "lua_app", "repo_url": upstream_url, "version": version,
-            "upstream": upstream,
-            "download": dict(download, url=package_url),
-            "min_csp_version": CSP_VERSION, "min_csp_build": CSP_BUILD,
-            "install_path": f"apps/lua/{config['app_id']}", "updated_at": release["published_at"],
-            "security": {
-                "scan_version": SCAN_VERSION, "scanned_at": report["scanned_at"],
-                "status": "passed_with_warnings" if result["warnings_count"] else "passed",
-                "warnings_count": result["warnings_count"], "allowlisted_rules": result["allowlisted_rules"],
-            },
-        })
-        if "license_url" in release:
-            entry["license_url"] = release["license_url"]
-        index["plugins"].append(entry)
     validate_documents(index, mirrors)
-    write_json(dist / "index.json", index)
-    write_json(dist / "mirrors.json", mirrors)
-    print(f"Validated index.json ({len(index['plugins'])} plugins) and mirrors.json")
+    return index, mirrors
+
+
+def _scan_app(pid, files, grants, now):
+    findings = audit_plugin(pid, files, grants, now)
+    for hit in findings:
+        hit.pop("context", None)
+        print(f"{hit['severity']} {hit['rule_id']} {pid}/{hit['file']}:{hit['line']} "
+              f"{hit['message']}" + (" (allowlisted)" if hit["allowlisted"] else ""))
+    return {
+        "plugin_id": pid, "findings": findings,
+        "denies_count": sum(hit["severity"] == "DENY" for hit in findings),
+        "warnings_count": sum(hit["severity"] == "WARN" and not hit["allowlisted"] for hit in findings),
+        "allowlisted_rules": sorted({hit["rule_id"] for hit in findings if hit["allowlisted"]}),
+    }
+
+
+def _review_entries(results):
+    warnings = {
+        (result["plugin_id"], hit["rule_id"], hit["file"], hit["file_sha256"])
+        for result in results for hit in result["findings"]
+        if hit["severity"] == "WARN" and not hit["allowlisted"]
+    }
+    fields = ("plugin_id", "rule_id", "file", "file_sha256")
+    return [dict(zip(fields, warning)) for warning in sorted(warnings)]
+
+
+def build(work, fixture=False, *, ref="main", source_only=False):
+    work.mkdir(parents=True, exist_ok=True)
+    if (work / "dist").exists():
+        raise PipelineError("work directory already contains a candidate; choose a new --work directory")
+    now = utc_now()
+    report = {
+        "scan_version": SCAN_VERSION, "scanned_at": timestamp(now), "plugins": [],
+        "allowlist_candidates": [],
+    }
+    plugins = []
+    code = 0
+    try:
+        grants = load_allowlist(ALLOWLIST)
+        with tempfile.TemporaryDirectory(dir=work) as downloads:
+            for config, version, metadata, files in fetch_apps(Path(downloads), fixture, source_only=source_only):
+                result = _scan_app(config["plugin_id"], files, grants, now)
+                report["plugins"].append(result)
+                if result["denies_count"]:
+                    continue
+                if metadata["download"]["mode"] == "archive_zip":
+                    metadata["download"]["hash"] = content_sha256(files)
+                plugins.append(_plugin_entry(config, version, metadata, result, now))
+        denies = sum(app["denies_count"] for app in report["plugins"])
+        warnings = sum(app["warnings_count"] for app in report["plugins"])
+        report["status"] = "denied" if denies else "passed_with_warnings" if warnings else "passed"
+        if denies:
+            code = 2
+        else:
+            index, mirrors = _index_and_mirrors(plugins, fixture, ref, now)
+            with tempfile.TemporaryDirectory(dir=work) as temporary:
+                candidate = Path(temporary) / "dist"
+                candidate.mkdir()
+                write_json(candidate / "index.json", index)
+                write_json(candidate / "mirrors.json", mirrors)
+                candidate.rename(work / "dist")
+            print(f"Validated index.json ({len(plugins)} plugins) and mirrors.json")
+        print(f"Scan {report['status']}: {denies} denies, {warnings} warnings")
+    except BUILD_ERRORS as error:
+        report["status"] = "error"
+        report["error"] = str(error)
+        print(f"Build error: {error}", file=sys.stderr)
+        code = 3
+    report["allowlist_candidates"] = _review_entries(report["plugins"])
+    write_json(work / "scan-report.json", report)
+    _write_scan_summary(work / "scan-summary.md", report)
+    return code
 
 
 def main():
     parser = argparse.ArgumentParser(description="OpenShelf index build and validation")
     parser.add_argument("--work", type=Path, default=ROOT / ".build/local")
     commands = parser.add_subparsers(dest="stage", required=True)
-    fetch_cmd = commands.add_parser("fetch")
-    fetch_mode = fetch_cmd.add_mutually_exclusive_group()
-    fetch_mode.add_argument("--fixture", action="store_true", help="use only the checked-in offline fixture")
-    fetch_mode.add_argument("--source-only", action="store_true", help="fetch only commit-pinned source apps")
-    commands.add_parser("security-scan")
-    commands.add_parser("package")
-    build = commands.add_parser("build-index")
-    build.add_argument("--ref", default="main", help="GitHub ref that will host candidate metadata")
+    build_cmd = commands.add_parser("build", help="fetch, scan and generate metadata")
+    build_mode = build_cmd.add_mutually_exclusive_group()
+    build_mode.add_argument("--fixture", action="store_true", help="use only the synthetic offline fixture")
+    build_mode.add_argument("--source-only", action="store_true", help="build only commit-pinned source apps")
+    build_cmd.add_argument("--ref", default="main", help="GitHub ref that will host candidate metadata")
     validate = commands.add_parser("validate")
     validate.add_argument("--directory", type=Path, help="directory containing index.json and mirrors.json")
     args = parser.parse_args()
     work = args.work.resolve()
     try:
-        if args.stage == "fetch":
-            fetch(work, args.fixture, source_only=args.source_only)
-        elif args.stage == "security-scan":
-            return scan(work)
-        elif args.stage == "package":
-            package(work)
-        elif args.stage == "build-index":
-            build_index(work, args.ref)
-        else:
-            base = args.directory if args.directory else work / "dist"
-            validate_documents(read_json(base / "index.json"), read_json(base / "mirrors.json"))
-            print("Validated index.json and mirrors.json")
-    except (PipelineError, OSError, ValueError, BadZipFile, KeyError, TypeError, RuntimeError) as error:
+        if args.stage == "build":
+            return build(work, args.fixture, ref=args.ref, source_only=args.source_only)
+        base = args.directory if args.directory else work / "dist"
+        validate_documents(read_json(base / "index.json"), read_json(base / "mirrors.json"))
+        print("Validated index.json and mirrors.json")
+    except BUILD_ERRORS as error:
         print(f"{args.stage}: {error}", file=sys.stderr)
-        return 3 if args.stage == "security-scan" else 1
+        return 1
     return 0
 
 
