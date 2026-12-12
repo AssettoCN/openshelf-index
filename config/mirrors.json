@@ -1,5 +1,17 @@
 {
-  "ttlSeconds": 21600,
+  "$meta": {
+    "schemaVersion": "2.0.0",
+    "version": "2026.12.12.1797068547963",
+    "generatedAt": "2026-12-12T09:42:27Z",
+    "ttlSeconds": 21600,
+    "selfUrls": [
+      "https://ghfast.top/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
+      "https://gh-proxy.com/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
+      "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
+      "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
+      "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json"
+    ]
+  },
   "index_sources": [
     {
       "id": "ghfast_index_cn",
@@ -16,6 +28,30 @@
       "priority": 6,
       "region": "cn",
       "enabled": true
+    },
+    {
+      "id": "jsdelivr_index",
+      "name": "jsDelivr CDN (Index)",
+      "url": "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
+      "priority": 10,
+      "enabled": true,
+      "region": "global"
+    },
+    {
+      "id": "fastly_jsdelivr_index",
+      "name": "Fastly jsDelivr CDN (Index)",
+      "url": "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/index.json",
+      "priority": 20,
+      "enabled": true,
+      "region": "global"
+    },
+    {
+      "id": "github_raw_direct_index",
+      "name": "GitHub Raw Direct (Index)",
+      "url": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/index.json",
+      "priority": 900,
+      "enabled": true,
+      "region": "global"
     }
   ],
   "mirrors": [
@@ -24,8 +60,16 @@
       "name": "GHFast Proxy (CN)",
       "type": "prefix",
       "url_template": "https://ghfast.top/",
-      "supports": ["release", "raw", "index"],
-      "match_hosts": ["github.com", "raw.githubusercontent.com"],
+      "supports": [
+        "release",
+        "archive",
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
       "priority": 10,
       "region": "cn",
       "timeout_ms": 8000,
@@ -36,8 +80,16 @@
       "name": "GH-Proxy.com (CN)",
       "type": "prefix",
       "url_template": "https://gh-proxy.com/",
-      "supports": ["release", "raw", "index"],
-      "match_hosts": ["github.com", "raw.githubusercontent.com"],
+      "supports": [
+        "release",
+        "archive",
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
       "priority": 20,
       "region": "cn",
       "timeout_ms": 8000,
@@ -48,8 +100,16 @@
       "name": "GHProxy.net (CN)",
       "type": "prefix",
       "url_template": "https://ghproxy.net/",
-      "supports": ["release", "raw", "index"],
-      "match_hosts": ["github.com", "raw.githubusercontent.com"],
+      "supports": [
+        "release",
+        "archive",
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
       "priority": 25,
       "region": "cn",
       "timeout_ms": 8000,
@@ -61,9 +121,31 @@
       "name": "jsDelivr (Raw Assets)",
       "type": "template",
       "url_template": "https://cdn.jsdelivr.net/gh/{owner}/{repo}@{branch}/{path}",
-      "supports": ["raw", "index"],
-      "match_hosts": ["raw.githubusercontent.com"],
+      "supports": [
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "raw.githubusercontent.com"
+      ],
       "priority": 30,
+      "region": "global",
+      "timeout_ms": 8000,
+      "enabled": true
+    },
+    {
+      "id": "fastly_jsdelivr_raw",
+      "name": "Fastly jsDelivr (Raw Assets)",
+      "type": "template",
+      "url_template": "https://fastly.jsdelivr.net/gh/{owner}/{repo}@{branch}/{path}",
+      "supports": [
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "raw.githubusercontent.com"
+      ],
+      "priority": 40,
       "region": "global",
       "timeout_ms": 8000,
       "enabled": true
@@ -72,7 +154,9 @@
       "id": "direct",
       "name": "GitHub Direct",
       "type": "direct",
-      "supports": ["all"],
+      "supports": [
+        "all"
+      ],
       "priority": 900,
       "region": "global",
       "timeout_ms": 15000,
@@ -85,10 +169,18 @@
     "send_timeout_ms": 10000,
     "receive_timeout_ms": 20000,
     "max_retries_per_mirror": 1,
-    "retryable_http_statuses": [408, 429, 500, 502, 503, 504],
+    "retryable_http_statuses": [
+      408,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
     "circuit_breaker_failures": 3,
     "circuit_breaker_cooldown_sec": 300,
     "require_https": true,
     "verify_sha256_before_accept": true
-  }
+  },
+  "extensions": {}
 }

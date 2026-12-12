@@ -11,14 +11,13 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.common import (
-    CSP_BUILD, CSP_VERSION, INDEX_SCHEMA_VERSION, REPOSITORY, ROOT, SCHEMA_VERSION, PipelineError,
+    CSP_BUILD, CSP_VERSION, INDEX_SCHEMA_VERSION, MIN_CLIENT, REPOSITORY, ROOT, SCHEMA_VERSION, PipelineError,
     read_json, sha256, timestamp, utc_now, validate_documents, write_json,
 )
 from scripts.fetch import fetch_apps
 from scripts.security_scan import SCAN_VERSION, audit_plugin, load_allowlist
 
 ALLOWLIST = ROOT / "security/allowlist.json"
-MIN_CLIENT = "0.2.0"
 RAW_BASE = f"https://raw.githubusercontent.com/{REPOSITORY}"
 BUILD_ERRORS = (PipelineError, OSError, ValueError, BadZipFile, KeyError, TypeError, RuntimeError)
 
@@ -56,44 +55,19 @@ def _write_scan_summary(path, report):
 
 
 def _mirrors(base, now, revision):
-    config = read_json(ROOT / "config/mirrors.json")
-    index_sources = []
-    sources = []
-    if base == f"{RAW_BASE}/main":
-        index_sources.extend(config.get("index_sources", []))
-        sources.extend([
-            ("jsdelivr_index", "jsDelivr CDN (Index)", f"https://cdn.jsdelivr.net/gh/{REPOSITORY}@main", 10),
-            ("fastly_jsdelivr_index", "Fastly jsDelivr CDN (Index)",
-             f"https://fastly.jsdelivr.net/gh/{REPOSITORY}@main", 20),
-        ])
-    sources.append(("github_raw_direct_index", "GitHub Raw Direct (Index)", base, 900))
-    index_sources.extend({
-        "id": source_id, "name": name, "url": url + "/index.json",
-        "priority": priority, "enabled": True, "region": "global",
-    } for source_id, name, url, priority in sources)
-    return {
-        "$meta": {
-            "schemaVersion": SCHEMA_VERSION, "version": f"{now:%Y.%m.%d}.{revision}",
-            "generatedAt": timestamp(now), "ttlSeconds": config["ttlSeconds"],
-            "selfUrls": [url + "/mirrors.json" for _, _, url, _ in sources],
-        },
-        "index_sources": index_sources,
-        "mirrors": config["mirrors"],
-        "fallback_policy": config["fallback_policy"],
-    }
-
-
-def _self_update_placeholder():
-    return {
-        "plugin_id": "openshelf", "app_id": "openshelf", "version": "0.0.0",
-        "min_csp_version": CSP_VERSION, "min_csp_build": CSP_BUILD,
-        "released_at": "2026-01-01T00:00:00Z", "critical": False,
-        "download": {
-            "filename": "openshelf-0.0.0.zip",
-            "url": "https://updates.example.invalid/openshelf-0.0.0.zip",
-            "sha256": "0" * 64, "size": 1,
-        },
-    }
+    mirrors = read_json(ROOT / "config/mirrors.json")
+    meta = mirrors["$meta"]
+    if meta["schemaVersion"] != SCHEMA_VERSION:
+        raise PipelineError("incompatible mirror configuration")
+    meta.update(version=f"{now:%Y.%m.%d}.{revision}", generatedAt=timestamp(now))
+    if base != f"{RAW_BASE}/main":
+        # Fixture and review branches must never route back to the production feed.
+        mirrors["index_sources"] = [{
+            "id": "github_raw_direct_index", "name": "GitHub Raw Direct (Index)",
+            "url": base + "/index.json", "priority": 900, "enabled": True, "region": "global",
+        }]
+        meta["selfUrls"] = [base + "/mirrors.json"]
+    return mirrors
 
 
 def _plugin_entry(config, version, metadata, result, now):
@@ -105,21 +79,20 @@ def _plugin_entry(config, version, metadata, result, now):
         upstream["asset_name"] = metadata["asset_name"]
     entry = {key: config[key] for key in (
         "plugin_id", "app_id", "name", "name_zh", "description_zh", "author", "license",
-        "category", "description", "tags", "preview",
+        "category", "description",
     ) if key in config}
     entry.update({
         "type": "lua_app", "repo_url": f"https://github.com/{config['repo']}", "version": version,
-        "upstream": upstream, "download": metadata["download"],
-        "min_csp_version": CSP_VERSION, "min_csp_build": CSP_BUILD,
-        "install_path": f"apps/lua/{config['app_id']}", "updated_at": metadata["published_at"],
+        "upstream": upstream, "download": metadata["download"], "license_url": metadata["license_url"],
+        "tags": config.get("tags", []), "preview": config.get("preview", {}),
+        "compatibility": {"min_csp_version": CSP_VERSION, "min_csp_build": CSP_BUILD},
+        "install_target": f"apps/lua/{config['app_id']}", "updated_at": metadata["published_at"],
         "security": {
             "scan_version": SCAN_VERSION, "scanned_at": timestamp(now),
             "status": "passed_with_warnings" if result["warnings_count"] else "passed",
             "warnings_count": result["warnings_count"], "allowlisted_rules": result["allowlisted_rules"],
         },
     })
-    if "license_url" in metadata:
-        entry["license_url"] = metadata["license_url"]
     return entry
 
 
@@ -133,13 +106,13 @@ def _index_and_mirrors(plugins, fixture, ref, now):
             "schemaVersion": INDEX_SCHEMA_VERSION, "generatedAt": timestamp(now), "indexRevision": revision,
             "minClientVersion": MIN_CLIENT, "minCspVersion": CSP_VERSION, "minCspBuild": CSP_BUILD,
             "name": "OpenShelf Fixture Index" if fixture else "OpenShelf Official Index",
+            # Preserve the reviewed client release pin across upstream plugin builds.
+            "selfUpdate": read_json(ROOT / "index.json")["$meta"]["selfUpdate"],
             "repository": f"https://github.com/{REPOSITORY}",
             "mirrorsUrl": index_base + "/mirrors.json", "mirrorsVersion": mirrors["$meta"]["version"],
         },
         "plugins": plugins,
     }
-    if fixture:
-        index["$meta"]["selfUpdate"] = _self_update_placeholder()
     validate_documents(index, mirrors)
     return index, mirrors
 
@@ -188,7 +161,7 @@ def build(work, fixture=False, *, ref="main", source_only=False):
                 if result["denies_count"]:
                     continue
                 if metadata["download"]["mode"] == "archive_zip":
-                    metadata["download"]["hash"] = content_sha256(files)
+                    metadata["download"]["sha256"] = content_sha256(files)
                 plugins.append(_plugin_entry(config, version, metadata, result, now))
         denies = sum(app["denies_count"] for app in report["plugins"])
         warnings = sum(app["warnings_count"] for app in report["plugins"])

@@ -27,7 +27,7 @@ def load_assets(prefix):
     add_asset("mirrors.json", mirrors_bytes, "application/json", mirrors["$meta"]["selfUrls"])
     for plugin in index["plugins"]:
         download = plugin["download"]
-        filename = download["filename"]
+        filename = f"{plugin['plugin_id']}-{plugin['version']}.zip"
         if not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+\.zip", filename):
             raise ValueError(f"Invalid fixture ZIP filename: {filename}")
         add_asset(filename, (BUNDLE / filename).read_bytes(), "application/zip", [download["url"]])

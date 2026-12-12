@@ -202,7 +202,7 @@ def _fetch_release(config, github, asset_path):
         "asset_name": asset["name"], "license_url": license_url,
         "release_url": f"https://github.com/{repo}/releases/tag/{quote(tag, safe='')}",
         "download": {"mode": "release_zip", "url": url, "hash_type": "whole_sha256",
-                     "hash": digest, "size": size},
+                     "sha256": digest, "size": size},
     }
     return metadata, license_data
 
@@ -240,9 +240,10 @@ def _fixture_release(config, path):
     metadata = read_json(FIXTURES / "releases.json")[pid]
     repo, tag, name = config["repo"], metadata["tag"], metadata["asset_name"]
     metadata["release_url"] = f"https://github.com/{repo}/releases/tag/{quote(tag, safe='')}"
+    metadata["license_url"] = f"https://github.com/{repo}/blob/{metadata['commit_sha']}/LICENSE"
     metadata["download"] = {
         "mode": "release_zip", "url": release_asset_url(repo, tag, name),
-        "hash_type": "whole_sha256", "hash": sha256(path.read_bytes()), "size": path.stat().st_size,
+        "hash_type": "whole_sha256", "sha256": sha256(path.read_bytes()), "size": path.stat().st_size,
     }
     return metadata, license_text((FIXTURES / "licenses" / pid).read_bytes())
 

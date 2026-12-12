@@ -1,8 +1,8 @@
 {
   "$meta": {
-    "schemaVersion": "1.0.0",
-    "version": "2026.12.07.1796646787476",
-    "generatedAt": "2026-12-07T12:33:07Z",
+    "schemaVersion": "2.0.0",
+    "version": "2026.12.12.1797068547963",
+    "generatedAt": "2026-12-12T09:42:27Z",
     "ttlSeconds": 21600,
     "selfUrls": [
       "https://index.example.invalid/mirrors.json"
@@ -50,5 +50,6 @@
     "circuit_breaker_cooldown_sec": 300,
     "require_https": true,
     "verify_sha256_before_accept": true
-  }
+  },
+  "extensions": {}
 }
