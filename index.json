@@ -1,15 +1,23 @@
 {
   "$meta": {
-    "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-08T05:14:40Z",
-    "indexRevision": 1796706880080,
-    "minClientVersion": "0.2.0",
+    "schemaVersion": "2.0.0",
+    "generatedAt": "2026-12-12T09:42:27Z",
+    "indexRevision": 1797068547963,
+    "minClientVersion": "0.3.0",
     "minCspVersion": "0.3.1",
     "minCspBuild": 4302,
     "name": "OpenShelf Official Index",
     "repository": "https://github.com/AssettoCN/openshelf-index",
     "mirrorsUrl": "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
-    "mirrorsVersion": "2026.12.08.1796706880080"
+    "mirrorsVersion": "2026.12.12.1797068547963",
+    "selfUpdate": {
+      "version": "0.2.0",
+      "release_url": "https://github.com/AssettoCN/openshelf/releases/latest",
+      "sha256": "c727ec9526f4a4804cca891620f68ed33348e86b202438e059722af7c7d27ba1",
+      "changelog_zh": "0.2.0 支持上游直链。此摘要对应站点存档，低于 v2 客户端门槛，暂不提供自动更新。",
+      "critical": false,
+      "min_csp_build": 4302
+    }
   },
   "plugins": [
     {
@@ -40,11 +48,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "AISplineEditor",
-        "hash": "5f329089655d6fc2eb399062d1e23e33734b963381c262ae02999a7edbe3896a"
+        "sha256": "5f329089655d6fc2eb399062d1e23e33734b963381c262ae02999a7edbe3896a"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/AISplineEditor",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -56,7 +61,13 @@
           "SEC-W007"
         ]
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/AISplineEditor",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_car_mirrors",
@@ -86,11 +97,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "CarMirrorsConfigurator",
-        "hash": "2e774e350c3791ae45c6fce83561e0440551d2470a43d1e43aefc6415b0d3725"
+        "sha256": "2e774e350c3791ae45c6fce83561e0440551d2470a43d1e43aefc6415b0d3725"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/CarMirrorsConfigurator",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -101,7 +109,13 @@
           "SEC-W002"
         ]
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/CarMirrorsConfigurator",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_dynamic_return",
@@ -131,11 +145,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "DynamicReturn",
-        "hash": "26329b057cb08b953d7e9530bef1f2112bb3bcde387c05dd12fa426b4076adf3"
+        "sha256": "26329b057cb08b953d7e9530bef1f2112bb3bcde387c05dd12fa426b4076adf3"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/DynamicReturn",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -146,7 +157,13 @@
           "SEC-W003"
         ]
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/DynamicReturn",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_flashlight",
@@ -176,11 +193,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "Flashlight",
-        "hash": "3b71dba0bf608d80883fdca89558714aee4c18e25992b5656b73bc4c7475e174"
+        "sha256": "3b71dba0bf608d80883fdca89558714aee4c18e25992b5656b73bc4c7475e174"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/Flashlight",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -189,7 +203,13 @@
         "warnings_count": 0,
         "allowlisted_rules": []
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/Flashlight",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_internet_radio",
@@ -219,11 +239,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "InternetRadio",
-        "hash": "36e49450bc45b79a2aa6add8666131bd133c0229521c9e1ed3208a33a59bb683"
+        "sha256": "36e49450bc45b79a2aa6add8666131bd133c0229521c9e1ed3208a33a59bb683"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/InternetRadio",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -235,7 +252,13 @@
           "SEC-W004"
         ]
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/InternetRadio",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_radar",
@@ -265,11 +288,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "Radar",
-        "hash": "8336241b66db28855034deddabff903a94a6c6d71477e31cca595451dd5379f0"
+        "sha256": "8336241b66db28855034deddabff903a94a6c6d71477e31cca595451dd5379f0"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/Radar",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -278,7 +298,13 @@
         "warnings_count": 0,
         "allowlisted_rules": []
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/Radar",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_time_shift",
@@ -308,11 +334,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "TimeShift",
-        "hash": "601d6e120209ebae7646e38ec75b8f0904d559ea1d34f92ad021353d5c366251"
+        "sha256": "601d6e120209ebae7646e38ec75b8f0904d559ea1d34f92ad021353d5c366251"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/TimeShift",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -321,7 +344,13 @@
         "warnings_count": 0,
         "allowlisted_rules": []
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/TimeShift",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     },
     {
       "plugin_id": "csp_track_coordinates_helper",
@@ -351,11 +380,8 @@
         "url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/archive/7b9a279919ecc44cf0903dbb30547c53d03a2561.zip",
         "hash_type": "content_sha256",
         "extract_subpath": "TrackCoordinatesHelper",
-        "hash": "41a9b25352fa56bf57be1e5bc2649a891ec1871d3a8a1b0d004f4f335bfedbef"
+        "sha256": "41a9b25352fa56bf57be1e5bc2649a891ec1871d3a8a1b0d004f4f335bfedbef"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/TrackCoordinatesHelper",
       "updated_at": "2026-09-09T16:17:26Z",
       "security": {
         "scan_version": "1.0.0",
@@ -366,7 +392,13 @@
           "SEC-W001"
         ]
       },
-      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE"
+      "license_url": "https://github.com/ac-custom-shaders-patch/app-csp-defaults/blob/7b9a279919ecc44cf0903dbb30547c53d03a2561/LICENSE",
+      "install_target": "apps/lua/TrackCoordinatesHelper",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
+      }
     }
   ]
 }

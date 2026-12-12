@@ -1,29 +1,22 @@
 {
   "$meta": {
-    "schemaVersion": "1.0.0",
-    "generatedAt": "2026-12-07T12:33:07Z",
-    "indexRevision": 1796646787476,
-    "minClientVersion": "0.1.0",
+    "schemaVersion": "2.0.0",
+    "generatedAt": "2026-12-12T09:42:27Z",
+    "indexRevision": 1797068547963,
+    "minClientVersion": "0.3.0",
     "minCspVersion": "0.3.1",
     "minCspBuild": 4302,
     "name": "OpenShelf Fixture Index",
     "repository": "https://github.com/AssettoCN/openshelf-index",
     "mirrorsUrl": "https://index.example.invalid/mirrors.json",
-    "mirrorsVersion": "2026.12.07.1796646787476",
+    "mirrorsVersion": "2026.12.12.1797068547963",
     "selfUpdate": {
-      "plugin_id": "openshelf",
-      "app_id": "openshelf",
-      "version": "0.0.0",
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "released_at": "2026-01-01T00:00:00Z",
+      "version": "0.2.0",
+      "release_url": "https://github.com/AssettoCN/openshelf/releases/latest",
+      "sha256": "c727ec9526f4a4804cca891620f68ed33348e86b202438e059722af7c7d27ba1",
+      "changelog_zh": "0.2.0 支持上游直链。此摘要对应站点存档，低于 v2 客户端门槛，暂不提供自动更新。",
       "critical": false,
-      "download": {
-        "filename": "openshelf-0.0.0.zip",
-        "url": "https://updates.example.invalid/openshelf-0.0.0.zip",
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
-      }
+      "min_csp_build": 4302
     }
   },
   "plugins": [
@@ -54,14 +47,13 @@
         "commit_sha": "1111111111111111111111111111111111111111"
       },
       "download": {
-        "filename": "fixture_hud-1.2.3.zip",
         "size": 1349,
         "sha256": "4090bf48601e2ace931a7f00d3f327db3ab2435e12b08d44f68d8132e97eb1cc",
-        "url": "https://packages.example.invalid/releases/download/fixture_hud-v1.2.3/fixture_hud-1.2.3.zip"
+        "url": "https://github.com/fixture-author/fixture-hud/releases/download/v1.2.3/fixture-hud-1.2.3.zip",
+        "mode": "release_zip",
+        "extract_subpath": "apps/lua/FixtureHUD",
+        "hash_type": "whole_sha256"
       },
-      "min_csp_version": "0.3.1",
-      "min_csp_build": 4302,
-      "install_path": "apps/lua/FixtureHUD",
       "updated_at": "2026-01-01T00:00:00Z",
       "security": {
         "scan_version": "1.0.0",
@@ -69,6 +61,13 @@
         "status": "passed_with_warnings",
         "warnings_count": 1,
         "allowlisted_rules": []
+      },
+      "license_url": "https://github.com/fixture-author/fixture-hud/blob/1111111111111111111111111111111111111111/LICENSE",
+      "install_target": "apps/lua/FixtureHUD",
+      "tags": [],
+      "compatibility": {
+        "min_csp_version": "0.3.1",
+        "min_csp_build": 4302
       }
     }
   ]

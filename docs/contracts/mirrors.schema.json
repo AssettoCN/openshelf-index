@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openshelf.ac/schemas/v1/mirrors.schema.json",
+  "$id": "https://openshelf.ac/schemas/v2/mirrors.schema.json",
   "title": "OpenShelf Mirror & Fallback Configuration",
   "description": "Remote-updatable mirror list, index source list, and automatic fallback policy for zero-server GitHub Releases distribution.",
   "type": "object",
@@ -25,7 +25,7 @@
       "properties": {
         "schemaVersion": {
           "type": "string",
-          "pattern": "^1\\.\\d+\\.\\d+$"
+          "const": "2.0.0"
         },
         "version": {
           "type": "string",
@@ -88,7 +88,7 @@
           "priority": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 1000
+            "maximum": 900
           },
           "region": {
             "type": "string",
@@ -113,7 +113,7 @@
     "mirrors": {
       "type": "array",
       "minItems": 1,
-      "description": "Ordered mirror rules for rewriting canonical download URLs (smaller priority number is tried earlier).",
+      "description": "Ascending priority, GHFast, GH-Proxy.com, jsDelivr/Fastly for raw paths, and direct GitHub (900). Local custom prefixes reserve 0.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -157,6 +157,7 @@
               "type": "string",
               "enum": [
                 "release",
+                "archive",
                 "raw",
                 "index",
                 "all"
@@ -170,15 +171,17 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 253
+              "enum": [
+                "github.com",
+                "raw.githubusercontent.com"
+              ]
             },
-            "description": "Optional source host filter (defaults to github.com and raw.githubusercontent.com)."
+            "description": "Compare the parsed lowercase HTTPS hostname exactly, without port (absent or 443 only). No wildcards, subdomains or arbitrary suffixes. Applies to local priority 0 prefixes too."
           },
           "priority": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 1000,
+            "maximum": 900,
             "description": "Lower values are tried first. Priority 0 is reserved for player custom prefix."
           },
           "region": {
@@ -209,21 +212,79 @@
             "if": {
               "properties": {
                 "type": {
-                  "enum": [
-                    "prefix",
-                    "template"
-                  ]
+                  "const": "direct"
                 }
               }
             },
             "then": {
+              "properties": {
+                "priority": {
+                  "const": 900
+                },
+                "enabled": {
+                  "const": true
+                },
+                "supports": {
+                  "const": [
+                    "all"
+                  ]
+                }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "url_template"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "match_hosts"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
               "required": [
-                "url_template"
-              ]
+                "url_template",
+                "match_hosts"
+              ],
+              "properties": {
+                "priority": {
+                  "maximum": 899
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "prefix"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "url_template": {
+                  "format": "uri",
+                  "pattern": "^https://[A-Za-z0-9.-]+(?::443)?(?:/[^?#]*)?$"
+                }
+              }
             }
           }
         ]
-      }
+      },
+      "contains": {
+        "properties": {
+          "type": {
+            "const": "direct"
+          }
+        }
+      },
+      "minContains": 1,
+      "maxContains": 1
     },
     "fallback_policy": {
       "type": "object",
@@ -286,7 +347,8 @@
           "maximum": 3600
         },
         "require_https": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": true
         },
         "verify_sha256_before_accept": {
           "type": "boolean",

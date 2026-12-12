@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openshelf.ac/schemas/v1/index.schema.json",
+  "$id": "https://openshelf.ac/schemas/v2/index.schema.json",
   "title": "OpenShelf Plugin Index",
-  "description": "Static registry of open-source CSP Lua apps with upstream ZIP downloads.",
+  "description": "Static registry of open-source Assetto Corsa plugins with upstream ZIP downloads.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,21 +12,21 @@
   "properties": {
     "$meta": {
       "type": "object",
-      "description": "Index-level metadata, version gates, mirror sync pointers, and optional client self-update descriptor.",
+      "description": "Index revision, client version gate, mirror sync pointers and self-update pin.",
       "additionalProperties": false,
       "required": [
         "schemaVersion",
         "generatedAt",
         "indexRevision",
         "minClientVersion",
-        "minCspVersion",
-        "repository"
+        "mirrorsUrl",
+        "mirrorsVersion",
+        "selfUpdate"
       ],
       "properties": {
         "schemaVersion": {
           "type": "string",
-          "const": "1.1.0",
-          "description": "Index contract for upstream ZIP download descriptors."
+          "const": "2.0.0"
         },
         "generatedAt": {
           "type": "string",
@@ -39,9 +39,8 @@
           "description": "Monotonically increasing integer revision for fast client change detection."
         },
         "minClientVersion": {
-          "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$",
-          "description": "Minimum OpenShelf Lua client version required to parse this index safely."
+          "$ref": "#/$defs/SemVer",
+          "description": "First supported v2 client is 0.3.0."
         },
         "minCspVersion": {
           "type": "string",
@@ -89,7 +88,7 @@
     },
     "plugins": {
       "type": "array",
-      "description": "Ordered list of verified open-source CSP Lua apps available for installation.",
+      "description": "Phase 1 publishes lua_app entries. Clients skip unsupported types.",
       "items": {
         "$ref": "#/$defs/PluginEntry"
       }
@@ -134,7 +133,7 @@
         "url",
         "extract_subpath",
         "hash_type",
-        "hash"
+        "sha256"
       ],
       "properties": {
         "mode": {
@@ -146,7 +145,8 @@
         "url": {
           "type": "string",
           "format": "uri",
-          "description": "Exact upstream GitHub release asset or full-commit archive ZIP URL."
+          "description": "Exact upstream GitHub release asset or full-commit archive ZIP URL.",
+          "pattern": "^https://"
         },
         "extract_subpath": {
           "type": "string",
@@ -160,18 +160,18 @@
             "content_sha256"
           ]
         },
-        "hash": {
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 104857600,
+          "description": "ZIP size in bytes. Required and exact for releases, optional hint for archives."
+        },
+        "sha256": {
           "type": "string",
           "minLength": 64,
           "maxLength": 64,
           "pattern": "^[0-9a-f]{64}$",
           "description": "Lowercase hexadecimal SHA-256."
-        },
-        "size": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 104857600,
-          "description": "Exact ZIP byte size. Required for a release ZIP and omitted by the generator for an archive ZIP."
         }
       },
       "if": {
@@ -214,55 +214,39 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "plugin_id",
-        "app_id",
         "version",
-        "min_csp_version",
-        "released_at",
-        "download"
+        "release_url",
+        "sha256",
+        "changelog_zh"
       ],
       "properties": {
-        "plugin_id": {
-          "type": "string",
-          "const": "openshelf"
-        },
-        "app_id": {
-          "type": "string",
-          "const": "openshelf"
-        },
         "version": {
-          "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$",
-          "description": "Latest available OpenShelf client SemVer version."
+          "$ref": "#/$defs/SemVer"
         },
-        "min_csp_version": {
+        "release_url": {
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "format": "uri",
+          "pattern": "^https://github\\.com/AssettoCN/openshelf/releases/(?:latest|download/[^/?#]+/[^/?#]+\\.zip)$"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hexadecimal SHA-256."
+        },
+        "changelog_zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "critical": {
+          "type": "boolean",
+          "default": false
         },
         "min_csp_build": {
           "type": "integer",
           "minimum": 1
-        },
-        "released_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "critical": {
-          "type": "boolean",
-          "default": false,
-          "description": "If true, client displays a prominent update prompt (e.g. security or schema-breaking fix)."
-        },
-        "changelog_zh": {
-          "type": "string",
-          "maxLength": 1000
-        },
-        "release_notes_url": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^https://"
-        },
-        "download": {
-          "$ref": "#/$defs/SelfUpdateDownloadInfo"
         }
       }
     },
@@ -270,12 +254,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "provider",
         "owner",
         "repo",
-        "release_tag",
-        "release_url",
-        "commit_sha"
+        "commit_sha",
+        "release_url"
       ],
       "properties": {
         "provider": {
@@ -345,7 +327,8 @@
         "scan_version",
         "scanned_at",
         "status",
-        "warnings_count"
+        "warnings_count",
+        "allowlisted_rules"
       ],
       "properties": {
         "scan_version": {
@@ -372,7 +355,28 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "pattern": "^SEC-[DW]\\d{3}$"
+            "pattern": "^(SEC|PACK)-[DW]\\d{3}$"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "passed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "warnings_count": {
+            "const": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "warnings_count": {
+            "minimum": 1
           }
         }
       }
@@ -382,20 +386,24 @@
       "additionalProperties": false,
       "required": [
         "plugin_id",
-        "app_id",
         "type",
+        "app_id",
+        "install_target",
+        "category",
+        "tags",
         "name",
+        "name_zh",
+        "description_zh",
         "author",
         "license",
+        "license_url",
         "repo_url",
-        "upstream",
-        "category",
         "version",
+        "preview",
         "download",
-        "min_csp_version",
-        "install_path",
-        "description_zh",
-        "updated_at"
+        "upstream",
+        "compatibility",
+        "security"
       ],
       "properties": {
         "plugin_id": {
@@ -406,14 +414,18 @@
         "app_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
-          "description": "Exact target folder name under apps/lua/<app_id>/ and main script <app_id>.lua."
+          "description": "Case-sensitive application identifier."
         },
         "type": {
           "type": "string",
           "enum": [
-            "lua_app"
+            "lua_app",
+            "ppfilter",
+            "car",
+            "track",
+            "misc"
           ],
-          "description": "Package type. Phase 1 only supports 'lua_app'; Phase 2 may extend this enum (e.g. 'ppfilter')."
+          "description": "Phase 1 publishes only lua_app."
         },
         "name": {
           "type": "string",
@@ -425,7 +437,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80,
-          "description": "Optional localized Chinese display name."
+          "description": "Chinese display name."
         },
         "author": {
           "type": "string",
@@ -440,7 +452,7 @@
           "type": "string",
           "format": "uri",
           "pattern": "^https://",
-          "description": "Optional HTTPS link to the upstream LICENSE file."
+          "description": "License at the upstream commit."
         },
         "repo_url": {
           "type": "string",
@@ -486,21 +498,6 @@
         "download": {
           "$ref": "#/$defs/DownloadInfo"
         },
-        "min_csp_version": {
-          "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$",
-          "description": "Minimum required CSP version string (v1 baseline: 0.3.1)."
-        },
-        "min_csp_build": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Optional minimum CSP numeric build code (ac.getPatchVersionCode(), e.g. 4302)."
-        },
-        "install_path": {
-          "type": "string",
-          "pattern": "^apps/lua/[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
-          "description": "Relative target installation path under AC root. Must equal 'apps/lua/' + app_id."
-        },
         "description": {
           "type": "string",
           "minLength": 1,
@@ -535,92 +532,87 @@
         "extensions": {
           "type": "object",
           "description": "Reserved per-plugin extension slot for future capabilities."
+        },
+        "compatibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_csp_version": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$",
+              "description": "Minimum supported CSP version."
+            },
+            "min_csp_build": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Optional minimum CSP numeric build code (ac.getPatchVersionCode(), e.g. 4302)."
+            }
+          }
+        },
+        "install_target": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*(?:\\.[A-Za-z0-9_-]+)?$",
+          "description": "Safe relative path under the AC root. Lua targets must equal apps/lua/<app_id>."
         }
       },
-      "if": {
-        "properties": {
-          "download": {
+      "allOf": [
+        {
+          "if": {
             "properties": {
-              "mode": {
-                "const": "release_zip"
+              "type": {
+                "const": "lua_app"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "install_target": {
+                "type": "string",
+                "pattern": "^apps/lua/[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+                "description": "Relative target installation path under AC root. Must equal 'apps/lua/' + app_id."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "download": {
+                "properties": {
+                  "mode": {
+                    "const": "release_zip"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "upstream": {
+                "required": [
+                  "asset_name"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "upstream": {
+                "not": {
+                  "required": [
+                    "asset_name"
+                  ]
+                }
               }
             }
           }
         }
-      },
-      "then": {
-        "properties": {
-          "upstream": {
-            "required": [
-              "asset_name"
-            ]
-          }
-        }
-      },
-      "else": {
-        "properties": {
-          "upstream": {
-            "not": {
-              "required": [
-                "asset_name"
-              ]
-            }
-          }
-        }
-      }
+      ]
     },
-    "SelfUpdateDownloadInfo": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "url",
-        "sha256",
-        "size",
-        "filename"
-      ],
-      "properties": {
-        "url": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^https://",
-          "description": "Canonical HTTPS URL to the normalized release ZIP asset (must not point to api.github.com)."
-        },
-        "mirrors": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uri",
-            "pattern": "^https://"
-          },
-          "uniqueItems": true,
-          "description": "Optional per-package mirror URLs supplementing global mirrors.json templates."
-        },
-        "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$",
-          "description": "Lowercase hexadecimal SHA-256 checksum of the ZIP package."
-        },
-        "size": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 104857600,
-          "description": "Exact byte size of the ZIP package (max 100 MiB)."
-        },
-        "filename": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}-[0-9A-Za-z._-]+\\.zip$",
-          "description": "Standardized ZIP filename following <plugin_id>-<version>.zip."
-        },
-        "direct_url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "uri",
-          "pattern": "^https://",
-          "description": "Reserved field for future direct CDN/object-storage URL (e.g. R2/COS). Null or omitted in v1."
-        }
-      }
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
     }
   }
 }

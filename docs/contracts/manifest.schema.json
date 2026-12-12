@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openshelf.ac/schemas/v2/manifest.schema.json",
+  "title": "OpenShelf Local Installation Manifest",
+  "description": "Local installation inventory, verified download and update/uninstall state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "plugin_id",
+    "app_id",
+    "type",
+    "version",
+    "source",
+    "installed_at",
+    "updated_at",
+    "installer_version",
+    "hash",
+    "files",
+    "install_target",
+    "download",
+    "upstream"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "2.0.0"
+    },
+    "plugin_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$",
+      "description": "OpenShelf index plugin_id."
+    },
+    "app_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+      "description": "Case-sensitive application identifier."
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "lua_app",
+        "ppfilter",
+        "car",
+        "track",
+        "misc"
+      ],
+      "description": "Phase 1 publishes only lua_app."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+(\\.\\d+)?(-[0-9A-Za-z.-]+)?$",
+      "description": "Installed plugin version."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index_url",
+        "canonical_url",
+        "download_url",
+        "repo_url",
+        "author",
+        "license"
+      ],
+      "properties": {
+        "index_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Index feed URL from which this plugin entry was resolved."
+        },
+        "canonical_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Canonical download.url declared in index.json."
+        },
+        "download_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://|^http://(?:localhost|127\\.0\\.0\\.1)(?:[:/]|$)",
+          "description": "Actual URL (possibly a mirror) from which the ZIP was fetched."
+        },
+        "mirror_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "description": "Identifier of the mirror used (or 'direct' / 'custom' / null)."
+        },
+        "repo_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Upstream source repository URL."
+        },
+        "upstream_tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "license": {
+          "$ref": "#/$defs/SpdxOpenSourceLicense"
+        }
+      }
+    },
+    "installed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 UTC timestamp of initial installation."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 UTC timestamp of most recent installation or update."
+    },
+    "installer_version": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "archive_sha256",
+        "files_digest_sha256"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha256"
+        },
+        "archive_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the actual ZIP bytes received. Equal to download.sha256 only for whole_sha256."
+        },
+        "files_digest_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the normalized inventory. Equal to download.sha256 for content_sha256."
+        }
+      }
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit_sha"
+      ],
+      "properties": {
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "minLength": 40,
+          "maxLength": 40
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Complete inventory of managed files written inside apps/lua/<app_id>/ (excluding .openshelf/manifest.json itself).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "size"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^(?![.][oO][pP][eE][nN][sS][hH][eE][lL][fF](?:/|$))(?!.*[ .](?:/|$))[^/\\\\<>:\"|?*\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\<>:\"|?*\\u0000-\\u001f\\u007f-\\u009f]+)*(?![\\s\\S])",
+            "description": "POSIX relative path inside apps/lua/<app_id>/. Must not traverse up or point inside .openshelf/."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Lowercase hex SHA-256 of the extracted file."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Exact file size in bytes."
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "untracked_policy": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "remove_on_full_uninstall"
+      ],
+      "default": "keep",
+      "description": "How user-created/untracked files inside apps/lua/<app_id>/ are treated during manifest-based uninstall."
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Reserved extension slot for future manifest fields."
+    },
+    "install_target": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*(?:\\.[A-Za-z0-9_-]+)?$",
+      "description": "Safe relative path under the AC root. Lua targets must equal apps/lua/<app_id>."
+    },
+    "download": {
+      "$ref": "#/$defs/DownloadInfo"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "lua_app"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "install_target": {
+            "type": "string",
+            "pattern": "^apps/lua/[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+            "description": "Relative target installation path under AC root. Must equal 'apps/lua/' + app_id."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hexadecimal SHA-256."
+    },
+    "DownloadInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "url",
+        "extract_subpath",
+        "hash_type",
+        "sha256"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "release_zip",
+            "archive_zip"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Exact upstream GitHub release asset or full-commit archive ZIP URL.",
+          "pattern": "^https://"
+        },
+        "extract_subpath": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^(?:\\.|[^/\\\\\\\\<>:\"|?*\\u0000-\\u001F\\u007F-\\u009F]*[^/\\\\\\\\<>:\"|?* .\\u0000-\\u001F\\u007F-\\u009F](?:/[^/\\\\\\\\<>:\"|?*\\u0000-\\u001F\\u007F-\\u009F]*[^/\\\\\\\\<>:\"|?* .\\u0000-\\u001F\\u007F-\\u009F])*)(?![\\s\\S])",
+          "description": "Selected app path. For GitHub archives, relative to the repository wrapper. A period means the ZIP root for a release ZIP."
+        },
+        "hash_type": {
+          "enum": [
+            "whole_sha256",
+            "content_sha256"
+          ]
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 104857600,
+          "description": "ZIP size in bytes. Required and exact for releases, optional hint for archives."
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hexadecimal SHA-256."
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "archive_zip"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "url": {
+            "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/archive/[0-9a-f]{40}\\.zip$"
+          },
+          "extract_subpath": {
+            "not": {
+              "const": "."
+            }
+          },
+          "hash_type": {
+            "const": "content_sha256"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "size"
+        ],
+        "properties": {
+          "url": {
+            "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/releases/download/[^/?#]+/[^/?#]+\\.[zZ][iI][pP]$"
+          },
+          "hash_type": {
+            "const": "whole_sha256"
+          }
+        }
+      }
+    },
+    "SpdxOpenSourceLicense": {
+      "type": "string",
+      "description": "Strict allowlist of OSI/FSF-recognized open-source SPDX identifiers permitted in OpenShelf.",
+      "enum": [
+        "0BSD",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
+        "Apache-2.0",
+        "Artistic-2.0",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "BSL-1.0",
+        "CC0-1.0",
+        "EPL-2.0",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "ISC",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "MIT",
+        "MIT-0",
+        "MPL-2.0",
+        "Unlicense",
+        "Zlib"
+      ]
+    }
+  }
+}

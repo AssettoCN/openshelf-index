@@ -1,0 +1,55 @@
+{
+  "plugin_id": "fixture_hud",
+  "app_id": "FixtureHUD",
+  "type": "lua_app",
+  "version": "1.2.3",
+  "install_target": "apps/lua/FixtureHUD",
+  "download": {
+    "size": 1349,
+    "sha256": "4090bf48601e2ace931a7f00d3f327db3ab2435e12b08d44f68d8132e97eb1cc",
+    "url": "https://github.com/fixture-author/fixture-hud/releases/download/v1.2.3/fixture-hud-1.2.3.zip",
+    "mode": "release_zip",
+    "extract_subpath": "apps/lua/FixtureHUD",
+    "hash_type": "whole_sha256"
+  },
+  "schemaVersion": "2.0.0",
+  "installer_version": "0.3.0",
+  "installed_at": "2026-12-12T09:42:27Z",
+  "updated_at": "2026-12-12T09:42:27Z",
+  "source": {
+    "index_url": "https://index.example.invalid/index.json",
+    "canonical_url": "https://github.com/fixture-author/fixture-hud/releases/download/v1.2.3/fixture-hud-1.2.3.zip",
+    "download_url": "https://github.com/fixture-author/fixture-hud/releases/download/v1.2.3/fixture-hud-1.2.3.zip",
+    "mirror_id": "direct",
+    "repo_url": "https://github.com/fixture-author/fixture-hud",
+    "author": "OpenShelf fixture",
+    "upstream_tag": "v1.2.3",
+    "license": "MIT"
+  },
+  "upstream": {
+    "commit_sha": "1111111111111111111111111111111111111111"
+  },
+  "hash": {
+    "algorithm": "sha256",
+    "archive_sha256": "4090bf48601e2ace931a7f00d3f327db3ab2435e12b08d44f68d8132e97eb1cc",
+    "files_digest_sha256": "9d3ede76e4c7b3671669944ccc294d346ab611b43a1d88c28b496efd6785aba5"
+  },
+  "files": [
+    {
+      "path": "FixtureHUD.lua",
+      "sha256": "8ba20958adb4bee84a23efb0ca151563c36bf385dd55df665c75dd0a9d10de97",
+      "size": 249
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "7d430b8029559bfa4be9638658699e148475a1ed6ab155b62714beb5fdf18e10",
+      "size": 1082
+    },
+    {
+      "path": "manifest.ini",
+      "sha256": "c97a792e90e9a84b6f61241f167cdc48f52c2f51acbfd6652269582ddc133fcd",
+      "size": 140
+    }
+  ],
+  "untracked_policy": "keep"
+}

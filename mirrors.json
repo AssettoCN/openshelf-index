@@ -1,10 +1,12 @@
 {
   "$meta": {
-    "schemaVersion": "1.0.0",
-    "version": "2026.12.08.1796706880080",
-    "generatedAt": "2026-12-08T05:14:40Z",
+    "schemaVersion": "2.0.0",
+    "version": "2026.12.12.1797068547963",
+    "generatedAt": "2026-12-12T09:42:27Z",
     "ttlSeconds": 21600,
     "selfUrls": [
+      "https://ghfast.top/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
+      "https://gh-proxy.com/https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json",
       "https://cdn.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
       "https://fastly.jsdelivr.net/gh/AssettoCN/openshelf-index@main/mirrors.json",
       "https://raw.githubusercontent.com/AssettoCN/openshelf-index/main/mirrors.json"
@@ -60,6 +62,7 @@
       "url_template": "https://ghfast.top/",
       "supports": [
         "release",
+        "archive",
         "raw",
         "index"
       ],
@@ -79,6 +82,7 @@
       "url_template": "https://gh-proxy.com/",
       "supports": [
         "release",
+        "archive",
         "raw",
         "index"
       ],
@@ -98,6 +102,7 @@
       "url_template": "https://ghproxy.net/",
       "supports": [
         "release",
+        "archive",
         "raw",
         "index"
       ],
@@ -124,6 +129,23 @@
         "raw.githubusercontent.com"
       ],
       "priority": 30,
+      "region": "global",
+      "timeout_ms": 8000,
+      "enabled": true
+    },
+    {
+      "id": "fastly_jsdelivr_raw",
+      "name": "Fastly jsDelivr (Raw Assets)",
+      "type": "template",
+      "url_template": "https://fastly.jsdelivr.net/gh/{owner}/{repo}@{branch}/{path}",
+      "supports": [
+        "raw",
+        "index"
+      ],
+      "match_hosts": [
+        "raw.githubusercontent.com"
+      ],
+      "priority": 40,
       "region": "global",
       "timeout_ms": 8000,
       "enabled": true
@@ -159,5 +181,6 @@
     "circuit_breaker_cooldown_sec": 300,
     "require_https": true,
     "verify_sha256_before_accept": true
-  }
+  },
+  "extensions": {}
 }
